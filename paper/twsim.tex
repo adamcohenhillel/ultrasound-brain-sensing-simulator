@@ -1,242 +1,627 @@
-\documentclass[11pt,a4paper]{article}
-\usepackage[margin=20mm,top=17mm,bottom=20mm]{geometry}
-\usepackage{amsmath,booktabs,tabularx,array,xcolor,graphicx}
-\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal]{hyperref}
-\hypersetup{pdftitle={Simulating Ultrasound Brain Sensing Through the Human Skull: An Open-Source Framework for Wearable BCI Design},pdfauthor={Adam Cohen Hillel}}
-\definecolor{ink}{HTML}{122F44}
-\definecolor{teal}{HTML}{006D66}
-\definecolor{muted}{HTML}{405568}
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{5pt}
-\setlength{\emergencystretch}{1.2em}
-\renewcommand{\arraystretch}{1.15}
-\pagestyle{empty}
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{array,booktabs,tabularx}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Simulating Ultrasound Brain Sensing Through the Human Skull: An Open-Source Framework for Wearable BCI Design},
+  pdfauthor={Adam Cohen Hillel},
+  pdflang={en}
+}
+\setlength{\emergencystretch}{1em}
+\clubpenalty=10000
+\widowpenalty=10000
 \raggedbottom
-\newcommand{\sheet}[2]{%
-  {\small\sffamily\bfseries\color{teal}\textsf{twsim}\enspace / \enspace METHODS ARTICLE\hfill\color{muted}FUNCTIONAL ULTRASOUND\quad / \quad #1 OF 9}\par
-  \vspace{3pt}{\color{teal}\hrule height 1pt}\vspace{8pt}
-  {\LARGE\sffamily\bfseries\color{ink}\raggedright #2\par}\par}
-\newcommand{\sub}[1]{\par\vspace{4pt}{\large\sffamily\bfseries\color{teal}#1}\par\nobreak}
-\newcommand{\tagline}[1]{{\small\color{muted}#1\par}}
-\newcommand{\head}[1]{{\sffamily\bfseries\color{ink}#1}}
-\newcommand{\note}[1]{\par\vspace{3pt}\begingroup\setlength{\fboxsep}{9pt}%
-\colorbox{teal!7}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\color{ink}#1}}\par\endgroup}
-\newcommand{\fig}[2]{\par\noindent\includegraphics[width=\linewidth]{#1}\par\vspace{-2pt}\tagline{#2}}
-\renewcommand{\tabularxcolumn}[1]{>{\raggedright\arraybackslash}p{#1}}
-\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
-\newcommand{\data}[1]{\texttt{\small #1}}
+
+\title{Simulating Ultrasound Brain Sensing Through the Human Skull:
+       An Open-Source Framework for Wearable BCI Design}
+\author{Adam Cohen Hillel\\
+        \normalsize Independent researcher}
+\date{December 2026}
+
 \begin{document}
+\maketitle
 
-\sheet{1}{\fontsize{15.5}{19}\selectfont Simulating Ultrasound Brain Sensing Through the Human Skull:\\[2pt]
-\fontsize{14.5}{18}\selectfont An Open-Source Framework for Wearable BCI Design}
-\tagline{Adam Cohen Hillel \enspace / \enspace Independent researcher \enspace / \enspace December 2026}
-\sub{Abstract}
-Functional ultrasound uses changes in cerebral blood flow as an indirect measure of brain activity. Which of these changes could a wearable brain-computer interface detect through the human skull? We present twsim, a simulation framework for comparing headset designs before building a prototype. It combines three-dimensional acoustic simulations in CT-derived anatomy with models of moving blood, tissue motion, receiver electronics and signal processing. Researchers can introduce a known change in local blood echo power and compare receivers on the same signals without repeating the acoustic simulation. We simulated a temple-mounted array in 20 head models. In 15, the filter that gave a larger standardized response at low motion performed worse at higher motion. When motion rose from 0.30 to 0.45 mm/s with blood scattering unchanged, the baseline receiver produced 38\% false alarms. Spatial filtering improved target isolation but raised this rate to 48\%. One second of calibration applied to the baseline receiver reduced it to 5.3\%. No receiver met the 80\% mean detection target in five seconds under steady motion. These findings support testing motion rejection alongside spatial selectivity. Absolute sensitivity in people remains unvalidated.
+\begin{abstract}
+Functional ultrasound uses changes in cerebral blood flow as an indirect measure of brain
+activity. Which of these changes could a wearable brain-computer interface detect through
+the human skull? We present twsim, a simulation framework for comparing headset designs
+before building a prototype. It combines three-dimensional acoustic simulations in
+CT-derived anatomy with models of moving blood, tissue motion, receiver electronics and
+signal processing. Researchers can introduce a known change in local blood echo power and
+compare receivers on the same signals without repeating the acoustic simulation. We
+simulated a temple-mounted array in 20 head models. In 15, the filter that gave a larger
+standardized response at low motion performed worse at higher motion. When motion rose
+from 0.30 to 0.45 mm/s with blood scattering unchanged, the baseline receiver produced
+38\% false alarms. Spatial filtering improved target isolation but raised this rate to
+48\%. One second of calibration applied to the baseline receiver reduced it to 5.3\%. No
+receiver met the 80\% mean detection target in five seconds under steady motion. These
+findings support testing motion rejection alongside spatial selectivity. Absolute
+sensitivity in people remains unvalidated.
+\end{abstract}
 
-\fig{figures/window.pdf}{\head{Figure 1. One simulated placement.} A. The 36\,mm aperture faces a CT-derived right temporal window in head H1~\cite{hunold}. The circle marks the projected target center, 29.5\,mm deep. B. Peak transmit magnitude at 2\,MHz relative to the nominal source. Both sections lie 4\,mm above the probe axis. C. Absolute head-minus-water pressure across all 256 elements, relative to the strongest sample in the gate. Local blood and tissue scattering enter after this step.}
+\section{Introduction}
 
-\sub{A receiver experiment that can be repeated}
-A strong field at the target tells us little about what a moving receiver will report. We therefore save the field and the returning waveform at each element. We can replay a known local change, hold the background fixed across designs and count how often movement alone produces the same decision. One worked example starts from an 11.1\,MiB file and reproduces 140 outcomes on a laptop without rerunning the wave solver.
+Functional ultrasound uses the echoes of moving blood to study changes in brain activity.
+A probe against the temple also receives sound reflected by the scalp and skull. Even a
+small shift in these strong echoes can change the power in a Doppler band. If movement
+coincides with a task, that change can resemble the response of interest. For a fixed
+placement and the same test pulses, which receive operations help distinguish a local
+increase in blood scattering from movement alone?
 
-\note{\head{Software and scope.} The \href{https://github.com/adamcohenhillel/ultrasound-brain-sensing-simulator}{twsim software and worked example} accompany the paper. This draft studies a region behind the temple. We prescribe changes in blood echo power. We do not infer a person's neural activity or decode speech.}
+Transmit pressure at the target alone cannot answer this question. Our simulator,
+\texttt{twsim}, saves both the transmitted field and the waveform returning to each
+element. Figure~\ref{fig:window} shows these quantities for one head model~\cite{hunold}.
+We can replay a known local change, hold the background fixed across designs and count
+how often movement alone produces the same decision. One worked example starts from an
+11.1\,MiB file and reproduces 140 outcomes on a laptop without rerunning the wave solver.
 
-\newpage
-\sheet{2}{1\quad What a wearable receiver needs to distinguish}
-Functional ultrasound uses the echoes of moving blood to study changes in brain activity. A probe against the temple also receives sound reflected by the scalp and skull. Even a small shift in these strong echoes can change the power in a Doppler band. If movement coincides with a task, that change can resemble the response of interest. A practical design question follows. \emph{For a fixed placement and the same test pulses, which receive operations help distinguish a local increase in blood scattering from movement alone?}
+For a wearable brain--computer interface (BCI), we ask whether better spatial isolation
+improves detection when the background moves. We prescribe changes in blood echo power
+in a small region behind the temple and compare filtering and calibration on matched
+inputs. We do not infer neural activity or decode speech.
 
-\sub{Relation to prior work}
-Vienneau et al.~\cite{vienneau} measured responses to breath holding through adult skulls using coded excitation, fixation and motion compensation. That experiment motivates a motion control for wearable sensing. Its stimulus, hardware and stabilization differ from the single-pulse system considered here.
-
-BabelBrain~\cite{babel} supports subject-specific transcranial field calculations for ultrasound delivery. The 3D-FQFlow framework~\cite{flow} models vascular networks, pulsatile flow and perivascular motion for Doppler simulation. Shalev~\cite{shalev} studied speech verification and decoding after applying a simulated temple acquisition model to fMRI. Here we follow a prescribed local change through a receiver, including channel rounding, the leakage of moving background echoes and the final decision. For a future brain--computer interface, a motion-only control helps separate a possible blood response from behavior that accompanies the task.
-
-\sub{Where the simulator can be reused}
-The Python function \data{receiver.prepare} converts a head and water field pair into two matrices and 256 echo traces. Users can start from these saved arrays. Table~1 shows when new fields are required.
-
-{\small
-\head{Table 1. Inputs, saved quantities and the cost of changing a design.}\par
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{29mm} X X@{}}
-\toprule
-\head{Stage} & \head{What crosses the interface} & \head{What needs a new calculation}\\
-\midrule
-Anatomy \& probe & CT-derived medium, placement, element coordinates and pulse & New head, coupling geometry, aperture or transmit pulse requires new fields.\\
-3D propagation & Local pressure magnitudes and 256 head and water traces & A new target within the saved volume needs new receive templates.\\
-Local echoes & Site responses, scatterer motion and analog channel sums & Change speed, scattering or motion and replay the channels.\\
-Electronics & Samples after noise, gain and rounding & Change converter resolution and requantize the same analog input.\\
-Processing & Complex signals and filtered power by clip & Change receive weights on the same digitized events, or rescore clips.\\
-\bottomrule
-\end{tabularx}\par}
-\sub{What this comparison can establish}
-Access to the analog signal lets us compare sample-by-sample rounding with a noise approximation. The simulated sources also let us check how much unwanted signal a receiver admits. These labels are hidden from the detector. We can therefore compare spatial selectivity with performance on unlabeled echoes.
-
-\sub{From one element to an array}
-We first simulated 216 continuous-wave fields across four heads, nine placements, two single-element probes and three frequencies. None of the four heads passed the planned cortical criterion in the 72 cases at 2\,MHz. An array records a different echo at each element, enabling tests of spatial filtering. Because the target and decision rule also changed, we cannot attribute differences in sensitivity to the array alone.
-
-
-\newpage
-\sheet{3}{2\quad From a temporal window to channel samples}
-\sub{Head, target and array}
-We used one CT-only head~\cite{hunold} and 19 paired CT and T1 MRI studies from SynthRAD2023~\cite{synth}. All 20 were development anatomies. Screening excluded four scans with bone defects and three outside a 0.5--5.0\,mm temporal cerebrospinal fluid range. We placed a $36\times36$\,mm array at a thin right temporal window. Its $16\times16$ elements are 2\,mm squares on a 2.25\,mm pitch, about 2.92 soft-tissue wavelengths at 2\,MHz.
-
-A group story-minus-math contrast~\cite{hcp} supplied a coarse location by proportional mapping of brain bounding boxes. We selected the nearest $4\times4$ tile labeled entirely as brain, without using acoustic amplitude. Tile centers lay 27.0--33.5\,mm from the array. The 16 sites have 1.5\,mm pitch at a single depth. Each represents $1.5\times1.5\times1.375$\,mm of tissue. Four central sites form the $3\times3$\,mm target. No individual vessels or language areas were reconstructed.
-
-\fig{figures/tile.pdf}{\head{Figure 2. What the target measurement contains.} A--B. Colored sites receive the imposed change. The outlined four sites always define the readout. C--D. Percent of expected blood power contributed by each site in H1 under equal independent input powers. The two receivers draw 91.5\% and 96.1\% from the target. The inverse retains only 54.9\% of the original target gain per unit white-noise gain. Values are rounded.}
-
-\sub{What the wave solver supplies}
-A linear fluid k-Wave calculation~\cite{kwave} used water, fat, muscle, brain and bone classes. CT-derived bone density $\rho$ in kg/m$^3$ set speed to $1.333\rho+166.7$\,m/s. We set bone attenuation to 26.6\,dB/cm at 2\,MHz with a frequency exponent of 1.1. This approximation omits shear and a distinct cerebrospinal fluid layer. The array emitted a two-cycle Gaussian burst at broadside, with nominal face pressure 697.5\,kPa and 500 pulses/s. The 0.12\,mm grid used 150\,MHz time sampling over 78\,$\mu$s. Matched head and water runs shared a reflective backing.
-
-We saved transmit half peak-to-peak magnitude on a 0.5\,mm grid and subtracted the water waveform from the head waveform at each element. This background $s_e$ includes echoes from soft-tissue boundaries. For local scatterers we approximated transmit timing by a plane wave and integrated receive slowness along 64-sample straight paths. The model retains no angle-dependent transmit phase volume. It does not solve a new return wave for each blood scatterer.
-
-\sub{Pressure before digitization}
-For element $e$, fast time $t$, pulse $n$ and site $j$, the channel pressure is
-\[
- x_e(t,n)=s_e(t-\delta_{en})+\sum_j A_{ej}\,
- \mathrm{Re}\!\left\{\left[T_{jn}+\sqrt{1+u_j}\,B_{jn}\right]
- p(t-\tau_{ej}-b_e)\right\}+\epsilon_e(t,n).
-\]
-Here $T$ and $B$ describe tissue and blood, $p$ is the analytic Gaussian pulse, $\tau$ the nominal delay, $\delta$ a motion shift and $\epsilon$ electronic noise. Only synthesis uses a smooth, fixed error $b_e$ of 80\,ns RMS per head. $A_{ej}$ multiplies the local transmit pressure by signed rectangular-element directivity, inverse range, a scalar return factor and $\sqrt{0.04\,\eta_b V}$. The return factor is the local head-to-water transmit ratio capped at 1.5. The scattering scale assumes a 4\% blood fraction, site volume $V$ and whole-blood backscatter $\eta_b$ at 35\% hematocrit~\cite{shung}. This scale and the return factor remain uncertain.
-
-\newpage
-\sheet{4}{3\quad From a known change to a detection decision}
-\sub{Separate scattering, movement and electronics}
-We prescribe a step in expected local blood echo power. For example, $u_j=0.10$ scales amplitude by $\sqrt{1.10}$ inside the target. The other 12 sites retain their original power. Each site has independent phases $\phi_{jk}$ and projected velocities $v_{jk}$ drawn uniformly over $\pm8$\,mm/s. They stay fixed for 250 pulses, or 0.5\,s. At carrier $f_0$ and reference speed $c=1540$\,m/s,
-\[
- B_{jn}=\frac{1}{\sqrt{48}}\sum_{k=1}^{48}
- \exp\!\left[i\left(\phi_{jk}+4\pi f_0 v_{jk}t_n/c\right)\right].
-\]
-The 48 phasors produce fluctuating power even at fixed mean scattering. A change in velocity alone can move energy across a filter boundary. Neither a change in $u$ nor the filtered output uniquely specifies cerebral blood volume.
-
-Four smooth motion modes shift the background echoes. Two separate modes rotate the phase of fixed tissue speckle scaled by the tissue-to-blood backscatter ratio. We draw independent motion phases at 0.25--3\,Hz and normalize each field to 0.30, 0.45 or 1.00\,mm/s RMS. These stress conditions omit coupled rigid motion and changes in contact.
-
-After resampling to 40\,MS/s, we add independent white noise with variance $k_BT Z F\Delta f/A$~\cite{winkler}. We use 310.15\,K, 1.48\,MRayl, a 14\,dB system factor, 20\,MHz bandwidth and 4\,mm$^2$ per element. Each summed sample is rounded once on a signed grid before beamforming. The positive rail scale is twice the peak background magnitude in the 18--52\,$\mu$s gate, 40.72--260.56\,kPa across heads. The analyzed detection windows reached at most 4.31\% of that scale. This assumes effective early blanking and gain recovery.
-
-\sub{How the receiver measures blood power}
-Let $R$ have 32 rows, one per real scattering quadrature, and a column for each element and time sample. Let $W$ contain the eight receive weight vectors for the target. Site $j$ contributes
-$g_j=\sum_{k\in\{j,j+16\}}\|(RW)_{k,:}\|^2$.
-Under equal independent site powers, the expected target fraction is $\sum_{j\in\mathrm{target}}g_j/\sum_jg_j$. We compute this diagnostic only after fixing $W$. It uses the known simulation response. The detector sees only the reconstructed quadratures. Its score is mean squared complex magnitude over the four central sites after filtering.
-
-\sub{Two distinct tests of receiver performance}
-\head{Does the receiver preserve the inserted change?} We paired two versions of the same realization and divided their mean difference in filtered power by the standard deviation across independent baseline clips. This standardized response $d$ measures contrast relative to variation. Paired noise cancellation never enters the denominator.
-
-\head{Can a decision be made from separate recordings?} A trial uses five baseline and five response clips with ten distinct seeds. This represents five seconds of sampled evidence assembled from independent clips. It omits continuous drift and hemodynamic transitions. We compare mean power over the four central sites. We count all balanced assignments whose increase equals or exceeds the observed one, including ties. We call a response if at most five of 252 assignments qualify. Under exchangeability this limits false alarms to 1.984\%. A motion change can invalidate that guarantee.
-
-We require 80\% mean detection and at most 2.275\% mean false alarms. Each head contributes equally. The 4,096 groupings per head overlap. We report descriptive 95\% intervals from 4,000 paired head resamples for rate differences. The intervals describe development-set variation, with no multiplicity adjustment or population coverage claim.
-
-
-\newpage
-\sheet{5}{4\quad Motion changes the preferred filter}
-\sub{Experiment 1. Hold the analog input fixed}
-We first asked whether finer digitization helps preserve a 10\% increase in target power. Each head and speed contributed 32 independent pairs of half-second clips. We replayed each analog event through 14-bit, 16-bit and unquantized paths. All paths retained electronics noise. Matched filtering and signed delay-and-sum reconstruction produced 16 complex time series.
-
-The adaptive filter uses a singular value decomposition (SVD)~\cite{demene} of each $16\times250$ matrix. It removes successive leading modes while at least half their Hann-windowed energy lies below 10.39\,Hz, stopping at 14 modes. Each state has a separate fit. In the first comparison, median $d$ at 0.30\,mm/s rose from 0.00158 to 0.01452 with finer digitization. Baseline variation fell in all heads, while the raw response increased in only 12. Improving precision mainly stabilized the background.
-
-\sub{Repeat with fixed processing rules}
-An exploratory analysis implicated leakage at the ends of the clips. We then fixed a periodic Blackman--Harris taper~\cite{harris} and removed the 11 Fourier bins below 10.39\,Hz in absolute frequency. We compared this filter with the adaptive fit on 32 fresh pairs per head and speed. The heads, tissue patterns and delay errors stayed fixed.
-
-\fig{figures/repeat_filter.pdf}{\head{Figure 3. A paired filter comparison at 16 bits.} Each bar is $d_{\rm tapered}-d_{\rm adaptive}$ for one head. The axes have different vertical ranges. Fifteen heads switch from favoring the taper to favoring the adaptive fit. None switch in the opposite direction.}
-
-The taper gave higher $d$ in 18 of 20 heads at 0.30\,mm/s and three at 1.00\,mm/s. Median paired differences were $+0.03281$ [0.00967, 0.06303] and $-0.00413$ [$-0.00806$, $-0.00159$], respectively, resampling heads and paired clips. The low-motion 16-bit advantage over 14 bits repeated in 16 heads with the adaptive filter and 19 with the taper. These rankings apply to a small tile. They cannot select the minimum converter precision or a switching speed for a headset.
-
-\sub{What a hardware change would have to achieve}
-A fourfold increase in analog gain would give a 14-bit converter the same input step as the 16-bit path. Constant gain would overload the simulated gate in every head. An exploratory ramp from 26 to 30\,$\mu$s stayed within range in 17 of 20 heads, including 13 of 15 set aside for this check. Three heads exceeded the rail before the first reconstruction sample at 34.7\,$\mu$s or later. An electronics test must measure recovery and settling before treating the two paths as equivalent.
-
-\newpage
-\sheet{6}{5\quad Where sensitivity is lost}
-\sub{Experiment 2. Add one source of variation at a time}
-We drew 60 separate clips per head and speed and tested nine power increases from zero to $+400\%$. We first gave the detector the four target blood signals directly. We then added the tapered high-pass filter, spatial mixing with the other 12 blood sites and finally the remaining channel terms and 16-bit digitization. The first three cases use internal signals unavailable to a probe. All cases use the same five-second rule.
-
-\fig{figures/blood_reference.pdf}{\head{Figure 4. Probability of detecting the imposed power increase in five seconds.} Points show equal-weight means across 20 heads at 0.30\,mm/s. The horizontal axis is linear up to 10\% and logarithmic thereafter. Unlabelled points lie at 15 and 30\%. The dashed line marks 80\%. The final curve uses the tapered high-pass filter.}
-
-The first tested increase to cross 80\% was $+30\%$ with direct access to blood, then $+100\%$ after filtering. With spatial mixing and filtering, even $+400\%$ gave 79.90\% [66.3, 91.7]. A median 49.3\% of reconstructed blood power came from the target, ranging from 9.2\% to 96.5\%. Thus a 10\% change became roughly 4.9\% in the median expected blood-only measurement before other interference.
-
-\sub{Can a narrower Doppler band recover the difference?}
-At 500 pulses/s and 250 samples, the first retained bin is 12\,Hz. Restricting the filter to 12--24\,Hz raised detection at $+400\%$ from 45.61\% to 58.47\%, a gain of 12.86 percentage points [6.22, 20.07]. At $+10\%$ it gave 2.69\% detection versus 1.99\% false alarms. The gain over the high-pass filter was only 0.09 points [$-0.07$, 0.25] before rounding. No complete path reached 80\% mean detection. Eight heads individually crossed at $+400\%$ with the narrow band.
-
-Changing projected velocities to $\pm4$, $\pm8$ and $\pm12$\,mm/s in four heads gave 6.23\%, 65.89\% and 74.45\% detection at $+400\%$ in that band. At the slowest speeds the largest Doppler shift was 10.39\,Hz. This dependence on modeled flow rules out treating the curves as a universal blood-volume threshold.
-
-\sub{Why a null with stable motion is insufficient}
-At steady 1.00\,mm/s, the narrow band called 2.01\% of null trials positive. With a rise from 0.30 to 1.00\,mm/s and the same unchanged blood, it called every trial positive. The adaptive filter made no false calls for this rise but called 73.02\% positive for the opposite shift. A receiver can therefore pass a stationary control at both speeds and fail when the speeds occur in sequence. This observation motivated the smaller shift in Experiment 3.
-
-\newpage
-\sheet{7}{6\quad Better isolation can produce more false alarms}
-\sub{Experiment 3. Change motion while keeping blood constant}
-We compared four receivers on the same 16-bit samples in the 12--24\,Hz band. The original uses the matched receiver. The spatial inverse normalizes its 32 real quadrature columns to form $D$, computes $D(D^\top D+0.1I)^{-1}$ and restores column scales. Calibration instead removes four dominant echo shapes from the weights of each element. We fitted these shapes once per head from two independent 0.5\,s records at 0.30 and 1.00\,mm/s. Averaging blocks of five frames gave 100 waveforms per element for the SVD. An eight-mode pilot retained only 1--3\% of target power. We fixed four modes before the new draws.
-
-The primary candidate applied calibration followed by the inverse. Its two primary tests were a 10\% target change at steady low motion and a motion rise from 0.30 to 0.45\,mm/s with unchanged blood. Neither operation used hidden source labels or the delay error. We generated 30 new seeds per head and reused each at three speeds, giving 1,800 clips. Every clip supplied a null, three target changes and a control that doubled blood power in four neighboring sites only.
-
-\fig{figures/decisions.pdf}{\head{Figure 5. The same receivers face two different tests.} Gray traces connect each head. Teal traces and numbers show means. A. Blood stays unchanged as motion rises from 0.30 to 0.45\,mm/s. Lower is better. B. Target power doubles at steady 0.45\,mm/s. Higher is better. This large increase probes signal retention.}
-
-The inverse raised the median expected target share of blood power from 49.30\% to 64.21\%, yet increased motion-induced false alarms by 10.08 points [4.45, 16.71]. The combined path reduced them by 32.49 points [23.08, 42.19]. Calibration alone reduced them in 19 heads, but only three met the false-alarm target. Across 60 disjoint trials the four paths in plot order gave 25, 38, 4 and 3 false calls. With motion rising to 1.00\,mm/s even calibration alone gave 99.23\% false alarms.
-
-At steady 0.30\,mm/s the combined path and original each detected $+10\%$ in 2.66\% of trials. The paired difference was $-0.002$ points [$-0.20$, 0.18]. At steady 0.45\,mm/s the combined path gained 6.61 points [1.58, 14.35] for a doubling, with 2.05\% false alarms. A large response can survive the correction. The small response remains unresolved.
-
-\sub{Cost of suppressing nearby echoes}
-At low motion, combining both corrections reduced calls for a neighboring doubling from 5.33\% to 3.79\%. Median target power gain per unit white-noise gain fell to 58\% of the original for the inverse alone and 38\% for both. The improvement in the difference between central and neighboring responses was uncertain at 2.04 points [$-1.90$, 7.67]. In a separate check on H1--H4 we displaced only the background by 0.10\,mm after calibration. With the smaller motion rise, false calls for calibration alone rose from 4.29\% to 5.24\%. This check leaves changes in contact and probe rotation untested.
-
-
-\newpage
-\sheet{8}{7\quad What the evidence supports}
-\sub{Checks against calculations and measurements}
-No experiment here measures the full chain behind a moving human temporal bone. We checked separate components and kept the limits of each check explicit.
-
-{\small
-\head{Table 2. Evidence for individual model components.}\par
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{31mm} X X@{}}
-\toprule
-\head{Reference} & \head{Observation} & \head{Scope}\\
-\midrule
-Numerical skull benchmark~\cite{aubry} & At 500\,kHz, peak error was 1.5\% after water normalization. Focal position differed by 0.0\,mm and axial length by 0.27\,mm. & Checks agreement with a numerical reference in one case. Does not test a physical skull.\\
-\addlinespace
-Hydrophone fields through four skulls~\cite{ucl} & Across 0.5, 0.75 and 1\,MHz, mean absolute depth error was 1.42\,mm. Pressure and focal-volume errors were 31.1\% and 93.9\%. & Depth met the 3\,mm criterion. Pressure and volume missed 20\% and 40\% targets. No matched 2\,MHz two-way measurement.\\
-\addlinespace
-Recorded flow chamber~\cite{twente} & On 32 frames from one clip, adding independent noise after reconstruction overestimated filtered fluid power by 4.35\,dB at 8 bits. & Requantization of recorded channels gave the opposite direction. Discrepancies were below 0.024\,dB at 10--14 bits. No skull was present.\\
-\bottomrule
-\end{tabularx}\par}
-We corrected a peak-versus-RMS error in scatterer scaling and replaced cubic delays with six-point interpolation after eightfold Fourier upsampling. Across sampled traces the delay discrepancy fell from up to 2.29 times the RMS of ideal 16-bit quantization noise to below 0.00030 times that reference. The reported comparisons use the corrected implementation.
-
-\sub{What to build and test next}
-Preserve the channel data and an independent motion trace in the next prototype. Test calibration against the original receiver before adopting spatial unmixing. An apparent gain in spatial selectivity does not protect the decision against background motion. At 1.00\,mm/s calibration reduced the median background-to-blood power ratio from 714 to 65 in an exploratory source replay. Background echoes still dominated interference in 17 heads.
-
-Calibration adds 500 pulses per placement to the 2,500 test pulses. With six seconds total at 0.30\,mm/s, the original receiver used six clips per state and detected a doubling in 22.99\% of trials. The combined receiver used one second to calibrate and reached 18.54\%. The original had a slightly more permissive cutoff of 21/924. Reusing calibration saves pulses only while the placement stays stable.
-
-\sub{Limits for brain sensing}
-The 10\% step is a synthetic design input. The larger steps probe where the detector begins to respond. No measured speech task defines their size or timing. We also assume independent half-second clips, sustained changes without hemodynamic delay, one error screen and one calibration pair per head. A real wearable device would face drift across clips and between placements. These results motivate a controlled receiver experiment before making claims about speech-related activity.
-
-\note{\head{A falsifiable prediction.} Behind a temporal bone, increase measured motion with flow held constant. For the 0.30 to 0.45\,mm/s shift, calibration alone should produce fewer false calls than the original receiver. Repeat with a known change in flow, freeze the weights and evaluate an unseen specimen. Failure to reproduce the ordering would challenge the design recommendation.}
-
-\newpage
-\sheet{9}{8\quad Reproducibility and availability}
-\sub{A worked example without the wave solver}
-The H1 example loads a saved receiver, draws 30 clips per speed and calibrates on separate records. It checks $7\times5\times4$ combinations of motion, perturbation and processing against archived rates. From the simulator root with the documented dependencies installed, run
 \begin{center}
-\data{python examples/temple\_replay.py}
+  \small\url{https://github.com/adamcohenhillel/ultrasound-brain-sensing-simulator}
 \end{center}
-The example ran offline on an Apple M4 Max in 22\,s with a sampled peak of 354\,MiB. All 140 rates matched exactly. For example, motion alone triggered 69.68\% of original and 2.56\% of calibrated decisions on H1. Repeating the same seeds checks implementation. It provides no new validation sample.
 
-\sub{Scale and access}
-Reusing 20 head fields and one water reference, two ten-head batches took 209 and 214\,s with a maximum sampled footprint of 589\,MiB. This excludes field generation. The H1 solve used a $527\times380\times380$ grid for 11,700 steps.
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/window.pdf}
+  \caption{\textbf{Simulated acquisition through the right temporal window.}
+    (A) The 36\,mm aperture faces a CT-derived right temporal window in head H1~\cite{hunold}.
+    The circle marks the projected target center, 29.5\,mm deep. (B) Half the peak-to-peak
+    transmit pressure at 2\,MHz relative to the nominal source. Both sections lie 4\,mm above
+    the probe axis. (C) Absolute head-minus-water pressure across all 256 elements, relative
+    to the strongest sample in the gate. Local blood and tissue scattering enter after this
+    step.}
+  \label{fig:window}
+\end{figure}
 
-The \href{https://github.com/adamcohenhillel/ultrasound-brain-sensing-simulator}{twsim repository} includes MIT-licensed code, per-head tables, plotting scripts and the H1 example. H1 derives from \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0} data~\cite{hunold}. SynthRAD2023 has \href{https://creativecommons.org/licenses/by-nc/4.0/}{CC BY-NC 4.0} terms~\cite{synth}. The distribution excludes scans, full fields and raw clips. H1 supports receiver replay. The tables reproduce the cohort figures.
+\subsection{Related work}
 
-\begingroup
-\renewcommand{\refname}{\sffamily\large\color{teal}References and source data}
+Vienneau et al.~\cite{vienneau} measured responses to breath holding through adult skulls
+using coded excitation, fixation and motion compensation. That experiment motivates a
+motion control for wearable sensing. Its stimulus, hardware and stabilization differ from
+the single-pulse system considered here.
+
+BabelBrain~\cite{babel} supports subject-specific transcranial field calculations for
+ultrasound delivery. The 3D-FQFlow framework~\cite{flow} models vascular networks,
+pulsatile flow and perivascular motion for Doppler simulation. Shalev~\cite{shalev}
+studied speech verification and decoding after applying a simulated temple acquisition
+model to functional MRI. Here we follow a prescribed local change through a receiver,
+including channel rounding, the leakage of moving background echoes and the final
+decision. A motion-only control helps separate a possible blood response from behavior
+that accompanies the task.
+
+\section{Simulation framework}
+
+\subsection{Reusable acoustic fields and receiver models}
+
+The Python function \texttt{receiver.prepare} converts a head and water field pair into
+two matrices and 256 echo traces. Users can start from these saved arrays.
+Table~\ref{tab:stages} shows when new fields are required.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Saved quantities and the cost of changing a design.}
+  \label{tab:stages}
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{29mm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+  \toprule
+  \textbf{Stage} &
+      \textbf{Saved quantities} &
+      \textbf{Effect of a design change}\\
+  \midrule
+  Anatomy \& probe &
+      CT-derived medium, placement, element coordinates and pulse &
+      New head, coupling geometry, aperture or transmit pulse requires new
+      fields.\\
+  3D propagation &
+      Local pressure magnitudes and 256 head and water traces &
+      A new target within the saved volume needs new receive templates.\\
+  Local echoes &
+      Site responses, scatterer motion and analog channel sums &
+      Change speed, scattering or motion and replay the channels.\\
+  Electronics &
+      Samples after noise, gain and rounding &
+      Change converter resolution and requantize the same analog input.\\
+  Processing &
+      Complex signals and filtered power by clip &
+      Change receive weights on the same digitized events, or rescore clips.\\
+  \bottomrule
+  \end{tabularx}
+\end{table}
+
+Access to the analog signal lets us compare sample-by-sample rounding with a noise
+approximation. The simulated sources also let us check how much unwanted signal a receiver
+admits. These labels are hidden from the detector. We can therefore compare spatial
+selectivity with performance on unlabeled echoes.
+
+\subsection{Anatomy, array and target selection}
+
+We first simulated 216 continuous-wave fields across four heads, nine placements, two
+single-element probes and three frequencies. None of the four heads passed the planned
+cortical criterion in the 72 cases at 2\,MHz. An array records a different echo at each
+element, enabling tests of spatial filtering. Because the target and decision rule also
+changed, we cannot attribute differences in sensitivity to the array alone.
+
+We used one computed tomography (CT) head model~\cite{hunold} and 19 paired CT and
+T1-weighted magnetic resonance imaging studies from SynthRAD2023~\cite{synth}. All 20 were
+development anatomies. Screening excluded four scans with bone defects and three outside a
+0.5--5.0\,mm temporal cerebrospinal fluid range. We placed a $36\times36$\,mm array at a
+thin right temporal window. Its $16\times16$ elements are 2\,mm squares on a 2.25\,mm
+pitch, about 2.92 soft-tissue wavelengths at 2\,MHz.
+
+A group functional MRI contrast between story and math tasks~\cite{hcp} supplied a coarse
+location by proportional mapping of brain bounding boxes. We selected the nearest
+$4\times4$ tile labeled entirely as brain, without using acoustic amplitude. Tile centers
+lay 27.0--33.5\,mm from the array. The 16 sites have 1.5\,mm pitch at a single depth. Each
+represents $1.5\times1.5\times1.375$\,mm of tissue. Four central sites form the
+$3\times3$\,mm target. No individual vessels or language areas were reconstructed.
+Figure~\ref{fig:tile} shows the target and the contribution of surrounding sites to the
+reconstructed signal.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/tile.pdf}
+  \caption{\textbf{Target geometry and spatial mixing.}
+    (A--B) Colored sites receive the imposed change. The outlined four sites always define the
+    readout. (C--D) Percent of expected blood power contributed by each site in H1 under equal
+    independent input powers. The matched receiver and spatial inverse draw 91.5\% and 96.1\%
+    from the target, respectively. The inverse retains only 54.9\% of the original target gain
+    per unit white-noise gain. Values are rounded.}
+  \label{fig:tile}
+\end{figure}
+
+\subsection{Acoustic propagation}
+
+A linear fluid k-Wave calculation~\cite{kwave} used water, fat, muscle, brain and bone
+classes. CT-derived bone density $\rho$ in kg/m$^3$ set speed to $1.333\rho+166.7$\,m/s.
+We set bone attenuation to 26.6\,dB/cm at 2\,MHz with a frequency exponent of 1.1. This
+approximation omits shear and a distinct cerebrospinal fluid layer. The array transmitted
+a Gaussian-windowed sinusoid at broadside with a 2\,MHz carrier and an envelope standard
+deviation of 0.35\,$\mu$s. We scaled the linear solution from a nominal source pressure of
+100\,kPa to 697.5\,kPa for replay at 500 pulses/s. The 0.12\,mm grid used 150\,MHz time
+sampling over 78\,$\mu$s. Matched head and water runs shared a reflective backing.
+
+We saved transmit half peak-to-peak magnitude on a 0.5\,mm grid and subtracted the water
+waveform from the head waveform at each element. This background $s_e$ includes echoes
+from soft-tissue boundaries. For local scatterers we approximated transmit timing by a
+plane wave and integrated receive slowness along 64-sample straight paths. The model
+retains no angle-dependent transmit phase volume. It does not solve a new return wave for
+each blood scatterer.
+
+\subsection{Channel pressure and local scattering}
+
+For element $e$, fast time $t$, pulse $n$ and site $j$, the channel pressure is
+\begin{equation}
+  \label{eq:channel}
+  \begin{aligned}
+    x_e(t,n) ={}& s_e(t-\delta_{en})+\epsilon_e(t,n) \\
+      &+ \sum_j A_{ej}\,\mathrm{Re}\!\left\{
+          \left[T_{jn}+\sqrt{1+u_j}\,B_{jn}\right]
+          p(t-\tau_{ej}-b_e)\right\}.
+  \end{aligned}
+\end{equation}
+In Eq.~\eqref{eq:channel}, $T$ and $B$ describe tissue and blood, $p$ is the analytic
+Gaussian pulse, $\tau$ the nominal delay, $\delta$ a motion shift and $\epsilon$
+electronic noise. Only synthesis uses a smooth, fixed error $b_e$ of 80\,ns root mean
+square (RMS) per head. $A_{ej}$ multiplies the local transmit pressure by signed
+rectangular-element directivity, inverse range, a scalar return factor and
+$\sqrt{0.04\,\eta_b V}$. The return factor is the local head-to-water transmit ratio
+capped at 1.5. The scattering scale assumes a 4\% blood fraction, site volume $V$ and
+whole-blood backscatter $\eta_b$ at 35\% hematocrit~\cite{shung}. This scale and the
+return factor remain uncertain.
+
+We prescribe a fractional step $u_j$ in expected local blood echo power. For example,
+$u_j=0.10$ scales amplitude by $\sqrt{1.10}$ inside the target. The other 12 sites retain
+their original power. Each site has independent phases $\phi_{jk}$ and projected
+velocities $v_{jk}$ drawn uniformly over $\pm8$\,mm/s. They stay fixed for 250 pulses, or
+0.5\,s. At carrier $f_0$ and reference speed $c=1540$\,m/s,
+\begin{equation}
+  \label{eq:blood}
+  B_{jn}=\frac{1}{\sqrt{48}}\sum_{k=1}^{48}
+    \exp\!\left[i\left(\phi_{jk}+4\pi f_0 v_{jk}t_n/c\right)\right].
+\end{equation}
+The 48 phasors in Eq.~\eqref{eq:blood} produce fluctuating power even at fixed mean
+scattering. A change in velocity alone can move energy across a filter boundary. Neither a
+change in $u$ nor the filtered output uniquely specifies cerebral blood volume.
+
+\subsection{Background motion and digitization}
+
+Four smooth motion modes shift the background echoes. Two separate modes rotate the phase
+of fixed tissue speckle scaled by the tissue-to-blood backscatter ratio. We draw
+independent motion phases at 0.25--3\,Hz and normalize each field to 0.30, 0.45 or
+1.00\,mm/s RMS. These stress conditions omit coupled rigid motion and changes in contact.
+
+After resampling to 40\,MS/s, we add independent white noise with variance $k_BT Z F\Delta
+f/A$~\cite{winkler}. We use 310.15\,K, 1.48\,MRayl, a 14\,dB system factor, 20\,MHz
+bandwidth and 4\,mm$^2$ per element. Each summed sample is rounded once on a signed grid
+before beamforming. The positive rail scale is twice the peak background magnitude in the
+18--52\,$\mu$s gate, 40.72--260.56\,kPa across heads. The analyzed detection windows
+reached at most 4.31\% of that scale. This assumes effective early blanking and gain
+recovery.
+
+\section{Receiver evaluation}
+
+\subsection{Spatial selectivity and the measured signal}
+
+Let $R$ have 32 rows, one per real scattering quadrature, and a column for each element
+and time sample. Let $W$ contain the eight receive weight vectors for the target. Site $j$
+contributes
+\begin{equation}
+  g_j=\sum_{k\in\{j,j+16\}}\|(RW)_{k,:}\|^2.
+\end{equation}
+Under equal independent site powers, the expected target fraction is
+$\sum_{j\in\mathrm{target}}g_j/\sum_jg_j$. We compute this diagnostic only after fixing
+$W$. It uses the known simulation response. The detector sees only the reconstructed
+quadratures. Its score is mean squared complex magnitude over the four central sites after
+filtering.
+
+\subsection{Paired response and independent detection}
+
+\paragraph{Paired response.} We paired two versions of the same realization and divided
+their mean difference in filtered power by the standard deviation across independent
+baseline clips. This standardized response $d$ measures contrast relative to variation.
+Paired noise cancellation never enters the denominator.
+
+\paragraph{Independent recordings.} A trial uses five baseline and five response clips
+with ten distinct seeds. This represents five seconds of sampled evidence assembled from
+independent clips. It omits continuous drift and hemodynamic transitions. We compare mean
+power over the four central sites. We count all balanced assignments whose increase equals
+or exceeds the observed one, including ties. We call a response if at most five of 252
+assignments qualify. Under exchangeability this limits false alarms to 1.984\%. A motion
+change can invalidate that guarantee.
+
+We require 80\% mean detection and at most 2.275\% mean false alarms. Each head
+contributes equally. The 4,096 groupings per head overlap. We report descriptive 95\%
+intervals from 4,000 paired head resamples for rate differences. The intervals describe
+development-set variation, with no multiplicity adjustment or population coverage claim.
+
+\section{Experiments and results}
+
+\subsection{Experiment 1. Digitizer precision and filter choice under motion}
+
+We first asked whether finer digitization helps preserve a 10\% increase in target power.
+Each head and speed contributed 32 independent pairs of half-second clips. We replayed
+each analog event through 14-bit, 16-bit and unquantized paths. All paths retained
+electronics noise. Matched filtering and signed delay-and-sum reconstruction produced 16
+complex time series.
+
+The adaptive filter uses a singular value decomposition (SVD)~\cite{demene} of each
+$16\times250$ matrix. It removes successive leading modes while at least half their
+Hann-windowed energy lies below 10.39\,Hz, stopping at 14 modes. Each state has a separate
+fit. In the first comparison, median $d$ at 0.30\,mm/s rose from 0.00158 to 0.01452 with
+finer digitization. Baseline variation fell in all heads, while the raw response increased
+in only 12. Improving precision mainly stabilized the background.
+
+An exploratory analysis implicated leakage at the ends of the clips. We then fixed a
+periodic Blackman--Harris taper~\cite{harris} and removed the 11 Fourier bins below
+10.39\,Hz in absolute frequency. We compared this filter with the adaptive fit on 32 fresh
+pairs per head and speed. The heads, tissue patterns and delay errors stayed fixed.
+Figure~\ref{fig:repeat-filter} compares the filters within each head.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/repeat_filter.pdf}
+  \caption{\textbf{Paired filter comparison at 16 bits.}
+    Each bar is $d_{\mathrm{tapered}}-d_{\mathrm{adaptive}}$ for one head. The axes have
+    different vertical ranges. Fifteen heads switch from favoring the taper to favoring the
+    adaptive fit. None switch in the opposite direction.}
+  \label{fig:repeat-filter}
+\end{figure}
+
+The taper gave higher $d$ in 18 of 20 heads at 0.30\,mm/s and three at 1.00\,mm/s. Median
+paired differences were $+0.03281$ [0.00967, 0.06303] and $-0.00413$ [$-0.00806$,
+$-0.00159$], respectively, resampling heads and paired clips. The low-motion 16-bit
+advantage over 14 bits repeated in 16 heads with the adaptive filter and 19 with the
+taper. These rankings apply to a small tile. They cannot select the minimum converter
+precision or a switching speed for a headset.
+
+A fourfold increase in analog gain would give a 14-bit converter the same input step as
+the 16-bit path. Constant gain would overload the simulated gate in every head. An
+exploratory ramp from 26 to 30\,$\mu$s stayed within range in 17 of 20 heads, including 13
+of 15 set aside for this check. Three heads exceeded the rail before the first
+reconstruction sample at 34.7\,$\mu$s or later. An electronics test must measure recovery
+and settling before treating the two paths as equivalent.
+
+\subsection{Experiment 2. Detection limits along the signal chain}
+
+We applied the five-second rule to 60 clips per head and speed at nine power changes
+from zero to $+400\%$ (Figure~\ref{fig:blood-reference}). Starting with the four target
+blood signals, we added the tapered high-pass filter, mixing with the other 12 sites,
+then the remaining channel terms and 16-bit digitization. Only the final stage uses
+signals available to a probe.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/blood_reference.pdf}
+  \caption{\textbf{Probability of detecting a power increase in five seconds.}
+    Points show equal-weight means across 20 heads at 0.30\,mm/s. The horizontal axis is
+    linear up to 10\% and logarithmic thereafter. Unlabelled points lie at 15 and 30\%. The
+    dashed line marks 80\%. The final curve uses the tapered high-pass filter.}
+  \label{fig:blood-reference}
+\end{figure}
+
+The first tested increase to reach 80\% detection was $+30\%$ for blood alone and
+$+100\%$ after filtering. With spatial mixing and filtering, $+400\%$ gave 79.90\%
+[66.3, 91.7]. The target supplied 9.2--96.5\% of reconstructed blood power. At the
+median share of 49.3\%, a 10\% local increase raised expected blood power by only 4.9\%.
+
+At 500 pulses/s and 250 samples, the first retained bin is 12\,Hz. Restricting the
+absolute Doppler frequency to 12--24\,Hz raised detection at $+400\%$ from 45.61\% to
+58.47\%, a gain of 12.86 percentage points [6.22, 20.07]. At $+10\%$ it gave 2.69\%
+detection versus 1.99\% false alarms. The gain over the high-pass filter was only 0.09
+points [$-0.07$, 0.25] before rounding. No complete path reached 80\% mean detection.
+Eight heads individually crossed at $+400\%$ with the narrow band.
+
+Changing projected velocities to $\pm4$, $\pm8$ and $\pm12$\,mm/s in four heads gave
+6.23\%, 65.89\% and 74.45\% detection at $+400\%$ in that band. At the slowest speeds the
+largest Doppler shift was 10.39\,Hz. This dependence on modeled flow rules out treating
+the curves as a universal blood-volume threshold.
+
+At steady 1.00\,mm/s, the narrow band called 2.01\% of null trials positive. With a rise
+from 0.30 to 1.00\,mm/s and the same unchanged blood, it called every trial positive. The
+adaptive filter made no false calls for this rise but called 73.02\% positive for the
+opposite shift. A receiver can therefore pass a stationary control at both speeds and fail
+when the speeds occur in sequence. This observation motivated the smaller shift in
+Experiment 3.
+
+\subsection{Experiment 3. Spatial filtering and echo calibration}
+
+We compared four receivers on the same 16-bit samples in the 12--24\,Hz band. The original
+uses the matched receiver. The spatial inverse normalizes its 32 real quadrature columns
+to form $D$, computes $D(D^\top D+0.1I)^{-1}$ and restores column scales. Calibration
+instead removes four dominant echo shapes from the weights of each element. We fitted
+these shapes once per head from two independent 0.5\,s records at 0.30 and 1.00\,mm/s.
+Averaging blocks of five frames gave 100 waveforms per element for the SVD. An eight-mode
+pilot retained only 1--3\% of target power. We fixed four modes before the new draws.
+
+The primary candidate applied calibration followed by the inverse. Its two primary tests
+were a 10\% target change at steady low motion and a motion rise from 0.30 to 0.45\,mm/s
+with unchanged blood. Neither operation used hidden source labels or the delay error. We
+generated 30 new seeds per head and reused each at three speeds, giving 1,800 clips. Every
+clip supplied a null, three target changes and a control that doubled blood power in four
+neighboring sites only.
+
+Figure~\ref{fig:decisions} compares the motion-only control with a separate stress test in
+which target power doubles at steady motion. The latter tests whether a large response
+survives processing.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/decisions.pdf}
+  \caption{\textbf{Motion-induced false alarms and retention of a large response.}
+    Gray traces connect each head. Teal traces and numbers show means. (A) Blood stays
+    unchanged as motion rises from 0.30 to 0.45\,mm/s. Lower is better. (B) Target power
+    doubles at steady 0.45\,mm/s. Higher is better.}
+  \label{fig:decisions}
+\end{figure}
+
+The inverse raised the median expected target share of blood power from 49.30\% to
+64.21\%, yet increased motion-induced false alarms by 10.08 points [4.45, 16.71]. The
+combined path reduced them by 32.49 points [23.08, 42.19]. Calibration alone reduced them
+in 19 heads, but only three met the false-alarm target. Across 60 disjoint trials, the
+original receiver, spatial inverse, calibration alone and combined path gave 25, 38, 4 and
+3 false calls, respectively. With motion rising to 1.00\,mm/s even calibration alone gave
+99.23\% false alarms.
+
+At steady 0.30\,mm/s the combined path and original each detected $+10\%$ in 2.66\% of
+trials. The paired difference was $-0.002$ points [$-0.20$, 0.18]. At steady 0.45\,mm/s
+the combined path gained 6.61 points [1.58, 14.35] for a doubling, with 2.05\% false
+alarms. A large response can survive the correction. The small response remains
+unresolved.
+
+At low motion, combining both corrections reduced calls for a neighboring doubling from
+5.33\% to 3.79\%. Median target power gain per unit white-noise gain fell to 58\% of the
+original for the inverse alone and 38\% for both. The improvement in the difference
+between central and neighboring responses was uncertain at 2.04 points [$-1.90$, 7.67]. In
+a separate check on H1--H4 we displaced only the background by 0.10\,mm after calibration.
+With the smaller motion rise, false calls for calibration alone rose from 4.29\% to
+5.24\%. This check leaves changes in contact and probe rotation untested.
+
+\section{Discussion}
+
+\subsection{Component checks against simulations and measurements}
+
+No experiment here measures the full chain behind a moving human temporal bone.
+Table~\ref{tab:checks} distinguishes a numerical comparison from two checks against
+measured signals.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Evidence for individual model components.}
+  \label{tab:checks}
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{31mm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+  \toprule
+  \textbf{Reference} &
+      \textbf{Observation} &
+      \textbf{Scope}\\
+  \midrule
+  Numerical skull benchmark~\cite{aubry} &
+      At 500\,kHz, peak error was 1.5\% after water normalization. Focal
+      position differed by 0.0\,mm and axial length by 0.27\,mm. &
+      Checks agreement with a numerical reference in one case. Does not test a
+      physical skull.\\
+  \addlinespace
+  Hydrophone fields through four skulls~\cite{ucl} &
+      Across 0.5, 0.75 and 1\,MHz, mean absolute depth error was 1.42\,mm.
+      Pressure and focal-volume errors were 31.1\% and 93.9\%. &
+      Depth met the 3\,mm criterion. Pressure and volume missed 20\% and 40\%
+      targets. No matched 2\,MHz two-way measurement.\\
+  \addlinespace
+  Recorded flow chamber~\cite{twente} &
+      On 32 frames from one clip, adding independent noise after reconstruction
+      overestimated filtered fluid power by 4.35\,dB at 8 bits. &
+      Requantization of recorded channels gave the opposite direction.
+      Discrepancies were below 0.024\,dB at 10--14 bits. No skull was
+      present.\\
+  \bottomrule
+  \end{tabularx}
+\end{table}
+
+We corrected a peak-versus-RMS error in scatterer scaling and replaced cubic delays with
+six-point interpolation after eightfold Fourier upsampling. Across sampled traces the
+delay discrepancy fell from up to 2.29 times the RMS of ideal 16-bit quantization noise to
+below 0.00030 times that reference. The reported comparisons use the corrected
+implementation.
+
+\subsection{Implications for wearable receiver design}
+
+We recommend retaining the channel data and an independent motion trace in a prototype.
+Calibration should be tested against the original receiver before adopting spatial
+unmixing. An apparent gain in spatial selectivity does not protect the decision against
+background motion. At 1.00\,mm/s calibration reduced the median background-to-blood power
+ratio from 714 to 65 in an exploratory source replay. Background echoes still dominated
+interference in 17 heads.
+
+Calibration adds 500 pulses per placement to the 2,500 test pulses. With six seconds total
+at 0.30\,mm/s, the original receiver used six clips per state and detected a doubling in
+22.99\% of trials. The combined receiver used one second to calibrate and reached 18.54\%.
+The original had a slightly more permissive cutoff of 21/924. Reusing calibration saves
+pulses only while the placement stays stable.
+
+\subsection{Limitations and experimental prediction}
+
+The 10\% step is a synthetic design input. The larger steps probe where the detector
+begins to respond. No measured speech task defines their size or timing. We also assume
+independent half-second clips, sustained changes without hemodynamic delay, one error
+screen and one calibration pair per head. A real wearable device would face drift across
+clips and between placements. These results motivate a controlled receiver experiment
+before making claims about speech-related activity.
+
+One prediction can be tested behind a temporal bone. With flow held constant, raising
+measured motion from 0.30 to 0.45\,mm/s should produce fewer false calls with calibration
+alone than with the original receiver. A second test would impose a known change in flow.
+Both tests should use fixed receiver weights and a previously unseen specimen. Failure to
+reproduce the ordering would challenge the design recommendation.
+
+\section{Conclusion}
+
+Across 20 head models, spatial filtering improved target isolation but raised the mean
+false-alarm rate from 38.06\% to 48.14\% when motion rose from 0.30 to 0.45\,mm/s.
+One second of echo calibration alone reduced the rate to 5.31\%, still above the design
+target. No complete receiver reached 80\% mean detection in five seconds over the tested
+changes at steady motion. By replaying the same channel samples, \texttt{twsim} lets
+designers test whether better spatial selectivity translates into more reliable detection
+under motion. Absolute sensitivity through a human temporal window remains an
+experimental question.
+
+\section*{Code and data availability}
+
+The \href{https://github.com/adamcohenhillel/ultrasound-brain-sensing-simulator}{twsim
+repository} includes MIT-licensed code, per-head tables, plotting scripts and the H1
+example. H1 derives from \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}
+data~\cite{hunold}. SynthRAD2023 has
+\href{https://creativecommons.org/licenses/by-nc/4.0/}{CC BY-NC 4.0} terms~\cite{synth}.
+The distribution excludes scans, full fields and raw clips. H1 supports receiver replay.
+The tables reproduce the cohort figures.
+
+The H1 example loads a saved receiver, draws 30 clips per speed and calibrates on separate
+records. It checks $7\times5\times4$ combinations of motion, perturbation and processing
+against archived rates. The command \texttt{python examples/temple\_replay.py} runs this
+check from the repository root with the documented dependencies installed.
+
+The example ran offline on an Apple M4 Max in 22\,s with a sampled peak of 354\,MiB. All
+140 rates matched exactly. For example, motion alone triggered 69.68\% of original and
+2.56\% of calibrated decisions on H1. Repeating the same seeds checks implementation. It
+provides no new validation sample.
+
+Reusing 20 head fields and one water reference, two ten-head batches took 209 and 214\,s
+with a maximum sampled footprint of 589\,MiB. This excludes field generation. The H1 solve
+used a $527\times380\times380$ grid before adding the absorbing layers and ran for 11,700
+steps.
+
+\begin{thebibliography}{15}
 \small
-\begin{thebibliography}{15}\raggedright
-\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
-\bibitem{hunold} Hunold A, G\"ullmar D, Haueisen J. CT Dataset of a Human Head. Zenodo (2019). \doi{10.5281/zenodo.3374839}. Tissue mapping and simulation by the author.
-\bibitem{vienneau} Vienneau EP et al. Towards transcranial functional ultrasound imaging through the adult skull. \emph{IEEE TBME} (2026). \doi{10.1109/TBME.2026.3680008}.
-\bibitem{babel} Pichardo S. BabelBrain. \emph{IEEE TUFFC} (2023). \doi{10.1109/TUFFC.2023.3274046}.
-\bibitem{flow} Fu Q, Li C. Developing an open-source framework for the quantitative simulation of blood flow and tissue motion for ultrafast Doppler ultrasound. \emph{Ultrasound Med Biol} 52, 1958--1972 (2026). \doi{10.1016/j.ultrasmedbio.2026.05.016}.
-\bibitem{shalev} Shalev O. Simulated transcranial ultrasound of human language cortex. \href{https://arxiv.org/abs/2610.33093}{arXiv:2610.33093} (2026).
-\bibitem{synth} Thummerer A et al. SynthRAD2023 Grand Challenge dataset. \emph{Med Phys} 50 (2023). \doi{10.1002/mp.16529}. \href{https://zenodo.org/records/7260705}{Zenodo 7260705}.
-\bibitem{hcp} Human Connectome Project. Group language task, STORY minus MATH. \href{https://identifiers.org/neurovault.image:3142}{NeuroVault image 3142}.
-\bibitem{kwave} Treeby BE, Cox BT. k-Wave. \emph{J Biomed Opt} 15, 021314 (2010). \doi{10.1117/1.3360308}.
-\bibitem{shung} Shung KK, Sigelmann RA, Reid JM. Scattering of ultrasound by blood. \emph{IEEE TBME} 23, 460--467 (1976).
-\bibitem{winkler} Winkler AM, Maslov K, Wang LV. Noise-equivalent sensitivity of photoacoustics. \emph{J Biomed Opt} 18, 097003 (2013).
-\bibitem{demene} Demen\'e C et al. Spatiotemporal clutter filtering of ultrafast ultrasound data. \emph{IEEE TMI} 34, 2271--2285 (2015).
-\bibitem{harris} Harris FJ. On the use of windows for harmonic analysis with the discrete Fourier transform. \emph{Proc IEEE} 66, 51--83 (1978).
-\bibitem{aubry} Aubry JF et al. Benchmark problems for transcranial ultrasound simulation. \emph{JASA} 152, 1003--1019 (2022).
-\bibitem{ucl} Krokhmal A et al. Experimental and simulated ultrasound beam propagation through cranial bones. \emph{Phys Med Biol} 70, 025007 (2025). \doi{10.1088/1361-6560/ada19d}. \href{https://doi.org/10.5522/04/28025240}{UCL data}.
-\bibitem{twente} Zorgdrager R, Lajoinie G, Versluis M, University of Twente. \href{https://huggingface.co/datasets/nvidia/Open-H-RF/tree/4d1c88e8898a68f2d91e09c4b0259fc9638a72fc/twente-vortexflow}{Open-H-RF, Twente flow chamber}. CC BY 4.0. Requantization and filtering by the author.
+\raggedright
+
+\bibitem{hunold}
+Hunold A, G\"ullmar D, Haueisen J. CT Dataset of a Human Head. Zenodo (2019).
+\href{https://doi.org/10.5281/zenodo.3374839}{doi:\nolinkurl{10.5281/zenodo.3374839}}.
+Tissue mapping and simulation by the author.
+
+\bibitem{vienneau}
+Vienneau EP et al. Towards transcranial functional ultrasound imaging through the adult
+skull. \emph{IEEE TBME} (2026).
+\href{https://doi.org/10.1109/TBME.2026.3680008}{doi:\nolinkurl{10.1109/TBME.2026.3680008}}.
+
+\bibitem{babel}
+Pichardo S. BabelBrain: An open-source application for prospective modeling of
+transcranial focused ultrasound for neuromodulation applications. \emph{IEEE TUFFC} 70,
+587--599 (2023).
+\href{https://doi.org/10.1109/TUFFC.2023.3274046}{doi:\nolinkurl{10.1109/TUFFC.2023.3274046}}.
+
+\bibitem{flow}
+Fu Q, Li C. Developing an open-source framework for the quantitative simulation of blood
+flow and tissue motion for ultrafast Doppler ultrasound. \emph{Ultrasound Med Biol} 52,
+1958--1972 (2026).
+\href{https://doi.org/10.1016/j.ultrasmedbio.2026.05.016}{doi:\nolinkurl{10.1016/j.ultrasmedbio.2026.05.016}}.
+
+\bibitem{shalev}
+Shalev O. Simulated transcranial ultrasound of human language cortex: verifying heard
+speech needs far less data and signal than decoding it.
+\href{https://arxiv.org/abs/2610.33093}{arXiv:2610.33093} (2026).
+
+\bibitem{synth}
+Thummerer A et al. SynthRAD2023 Grand Challenge dataset: Generating synthetic CT for
+radiotherapy. \emph{Med Phys} 50, 4664--4674 (2023).
+\href{https://doi.org/10.1002/mp.16529}{doi:\nolinkurl{10.1002/mp.16529}}.
+\href{https://zenodo.org/records/7260705}{Zenodo 7260705}.
+
+\bibitem{hcp}
+Human Connectome Project. Group language task, STORY minus MATH.
+\href{https://identifiers.org/neurovault.image:3142}{NeuroVault image 3142}.
+
+\bibitem{kwave}
+Treeby BE, Cox BT. k-Wave: MATLAB toolbox for the simulation and reconstruction of
+photoacoustic wave fields. \emph{J Biomed Opt} 15, 021314 (2010).
+\href{https://doi.org/10.1117/1.3360308}{doi:\nolinkurl{10.1117/1.3360308}}.
+
+\bibitem{shung}
+Shung KK, Sigelmann RA, Reid JM. Scattering of ultrasound by blood. \emph{IEEE TBME} 23,
+460--467 (1976).
+\href{https://doi.org/10.1109/TBME.1976.324604}{doi:\nolinkurl{10.1109/TBME.1976.324604}}.
+
+\bibitem{winkler}
+Winkler AM, Maslov K, Wang LV. Noise-equivalent sensitivity of photoacoustics. \emph{J
+Biomed Opt} 18, 097003 (2013).
+\href{https://doi.org/10.1117/1.JBO.18.9.097003}{doi:\nolinkurl{10.1117/1.JBO.18.9.097003}}.
+
+\bibitem{demene}
+Demen\'e C et al. Spatiotemporal clutter filtering of ultrafast ultrasound data highly
+increases Doppler and fUltrasound sensitivity. \emph{IEEE TMI} 34, 2271--2285 (2015).
+\href{https://doi.org/10.1109/TMI.2015.2428634}{doi:\nolinkurl{10.1109/TMI.2015.2428634}}.
+
+\bibitem{harris}
+Harris FJ. On the use of windows for harmonic analysis with the discrete Fourier
+transform. \emph{Proc IEEE} 66, 51--83 (1978).
+\href{https://doi.org/10.1109/PROC.1978.10837}{doi:\nolinkurl{10.1109/PROC.1978.10837}}.
+
+\bibitem{aubry}
+Aubry JF et al. Benchmark problems for transcranial ultrasound simulation: Intercomparison
+of compressional wave models. \emph{JASA} 152, 1003--1019 (2022).
+\href{https://doi.org/10.1121/10.0013426}{doi:\nolinkurl{10.1121/10.0013426}}.
+\href{https://doi.org/10.5281/zenodo.6020543}{Benchmark data}.
+
+\bibitem{ucl}
+Krokhmal A et al. A comparative study of experimental and simulated ultrasound beam
+propagation through cranial bones. \emph{Phys Med Biol} 70, 025007 (2025).
+\href{https://doi.org/10.1088/1361-6560/ada19d}{doi:\nolinkurl{10.1088/1361-6560/ada19d}}.
+\href{https://doi.org/10.5522/04/28025240}{UCL data}.
+
+\bibitem{twente}
+Zorgdrager R, Lajoinie G, Versluis M, University of Twente.
+\href{https://huggingface.co/datasets/nvidia/Open-H-RF/tree/4d1c88e8898a68f2d91e09c4b0259fc9638a72fc/twente-vortexflow}{Open-H-RF,
+Twente flow chamber}. CC BY 4.0. Requantization and filtering by the author.
+
 \end{thebibliography}
-\endgroup
+
 \end{document}
