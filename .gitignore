@@ -34,3 +34,8 @@ dist/
 *.tar
 *.tar.gz
 *.zip
+*.npy
+/fields/
+*.npz
+!examples/h1_receiver.npz
+!examples/h1_section.npz
