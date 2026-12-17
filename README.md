@@ -57,15 +57,36 @@ This second example checks two filters at two motion levels and four stages of t
 
 The example begins after 3D propagation. The optional [k-Wave workflow](docs/propagation.md) takes a probe-aligned CT volume and an external solver. It models one 2 MHz broadside pulse. The return from individual scatterers uses straight paths and an approximate transmission factor. The release contains no participant scans or full field archives.
 
-## Rebuild the paper
+## Build the preprint
 
-The [figure scripts](scripts/) use the H1 example and study tables. All five figures are already included. To regenerate them and build the paper with [Tectonic](https://tectonic-typesetting.github.io/), run the following from the repository root.
+The [LaTeX source](paper/twsim.tex) includes the bibliography. All five figures are in the repository. Building the paper requires no simulation data or Python installation. From the repository root, run pdfLaTeX twice to resolve the references. We tested this with TeX Live 2025.
+
+```sh
+(
+  cd paper &&
+  pdflatex -halt-on-error twsim.tex &&
+  pdflatex -halt-on-error twsim.tex
+)
+```
+
+To prepare the [arXiv source archive](https://info.arxiv.org/help/submit_tex.html), run the following from the repository root. This writes a fresh ZIP with the manuscript at the top level and only the five cited figure PDFs. Select pdfLaTeX when compiling the source.
+
+```sh
+(
+  cd paper &&
+  zip -Xq - twsim.tex figures/window.pdf figures/tile.pdf \
+    figures/repeat_filter.pdf figures/blood_reference.pdf figures/decisions.pdf
+) > twsim-arxiv.zip
+```
+
+### Regenerate the figures
+
+The [figure scripts](scripts/) read the H1 example and study tables. To regenerate all five figures before building the preprint, run these commands from the repository root.
 
 ```sh
 python -m pip install ".[figures]"
 python scripts/plot_window.py
 python scripts/plot_results.py
-(cd paper && tectonic --untrusted twsim.tex)
 ```
 
 Run the receiver and signal-processing checks with `python -m unittest discover -s tests`. The reference runs used Python 3.11, NumPy 2.2.6, SciPy 1.15.3 and threadpoolctl 3.6.0. Figure generation used Matplotlib 3.10.9.
