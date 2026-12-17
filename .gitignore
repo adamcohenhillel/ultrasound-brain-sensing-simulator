@@ -1,0 +1,36 @@
+# Local Python files
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Local configuration and working files
+.env
+.env.*
+*.key
+*.pem
+.DS_Store
+.idea/
+.vscode/
+*.log
+*.aux
+*.out
+*.synctex.gz
+/data/
+/runs/
+/work/
+/scratch/
+/outputs/
+*.h5
+*.hdf5
+*.nii
+*.nii.gz
+*.dcm
+*.tar
+*.tar.gz
+*.zip
