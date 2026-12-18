@@ -40,21 +40,25 @@ def load():
     return blocks
 
 
-def rates(block, clips):
-    """Use the same 4,096 assignments for each physics and receiver pair."""
+def comparison(block, clips, off, on):
+    """Keep the ten distinct clip IDs in their slots when swapping speeds."""
     ids = stats.samples(16, 1, split=block + 30)
-    values = np.empty((2, 3, 4))
+    values = np.empty((2, 4))
     for arm, data in enumerate(clips):
         for m in range(4):
-            off = data[ids[:, :5], 0, m]
-            for c in range(3):
-                values[arm, c, m] = stats.detect(off, data[ids[:, 5:], c, m]).mean()
+            left = data[ids[:, :5], off, m]
+            right = data[ids[:, 5:], on, m]
+            values[arm, m] = stats.detect(left, right).mean()
     return values * 100
 
 
+def rates(block, clips):
+    return np.stack([comparison(block, clips, 0, c) for c in range(3)], axis=1)
+
+
 def summarize(group, condition="motion"):
-    x = np.stack([rates(b, clips) for b, clips in sorted(group.items())])
-    a = x[:, :, CONDITIONS.index(condition)]
+    off, on = (2, 0) if condition == "reverse" else (0, CONDITIONS.index(condition))
+    a = np.stack([comparison(b, clips, off, on) for b, clips in sorted(group.items())])
     # Benefit is a reduction in false calls or an increase in true calls.
     benefit = (a[:, :, 0] - a[:, :, 2]) * (-1 if condition == "doubling" else 1)
     paired = benefit[:, 1] - benefit[:, 0]
@@ -91,7 +95,7 @@ def regenerate(key, block):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--condition", choices=CONDITIONS, default="motion")
+    cli.add_argument("--condition", choices=(*CONDITIONS, "reverse"), default="motion")
     cli.add_argument(
         "--replay",
         choices=("one", "all"),

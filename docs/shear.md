@@ -20,15 +20,50 @@ The four initial conditions used six independent simulation blocks each. A block
 
 The low false-call rate for the centered 4 mm case does not establish sensitivity. At steady motion, doubling the local echo power in that case produced positive decisions in only 1.82–2.35% of trials for the baseline and calibrated receivers. This is close to the nominal 1.98% false-alarm rate. The detector tests increases only. Motion can also decrease measured power.
 
+## Motion decreases and target loss
+
+These exploratory checks reuse the same recordings. We assigned the first five clip IDs to 0.45 mm/s and the last five to 0.30 mm/s. The detector still tests for an increase in power. A smaller rate in one direction can conceal a bias in the other.
+
+| Plate and target, motion decrease | Fluid, before → after | Elastic, before → after | Change in benefit, points (95% interval) |
+|---|---:|---:|---:|
+| 1.5 mm, centered | 0.01 → 0.68 | 0.05 → 0.45 | +0.27 (−1.08 to +1.62) |
+| 1.5 mm, offset | 0.00 → 0.23 | 0.00 → 0.62 | −0.39 (−1.53 to +0.74) |
+| 4 mm, centered | 11.19 → 13.50 | 13.40 → 7.13 | +8.58 (−6.44 to +23.60) |
+| 4 mm, offset | 0.26 → 2.84 | 0.66 → 6.79 | −3.55 (−10.01 to +2.92) |
+| 4 mm, offset, selected repeat | 0.97 → 14.92 | 1.99 → 5.73 | +10.22 (+5.46 to +14.98) |
+
+The [transfer table](../results/shear/transfer.csv) gives target power gain and white-noise gain for each fitted receiver. We sum the squared responses to the central quadratures for the first measure and the squared receive weights for the second. For each block, divide the calibrated gain by its baseline value, then average the ratios.
+
+- The calibrated receiver retained 16.01% of the original target gain in the fluid repeat and 4.43% in the elastic repeat. Dividing each gain by the corresponding white-noise gain before forming the ratio gave 36.85% and 15.99%.
+- At the centered 4 mm plate, raw retention was 3.94% and 1.35%. At a 10 mm gap it exceeded 99% in both arms. The primary 1.5 mm plate retained more than 93% at both targets.
+
+The timing of reflections from parallel faces can put background echoes in the target window. Suppressing these echoes can remove the target signal too. The 4 mm repeat has little sensitivity to the imposed change. Its rising-motion result alone cannot establish useful motion rejection.
+
+## Does sample rounding matter?
+
+We replayed all 12 selected blocks with one additional readout immediately before the 16-bit rounding step. Both readouts use the same noisy samples and the same weights fitted on 16-bit calibration records. This exploratory control changes only the evaluation samples. The [unrounded scores](../results/shear/unrounded.csv) use the clip IDs and motion conditions of the selected repeat. No blood change was imposed.
+
+| Test samples | Motion | Fluid, before → after (%) | Elastic, before → after (%) |
+|---|---|---:|---:|
+| 16-bit | Increase | 10.31 → 0.03 | 2.50 → 1.13 |
+| Before rounding | Increase | 56.28 → 5.99 | 43.10 → 6.34 |
+| 16-bit | Decrease | 0.97 → 14.92 | 1.99 → 5.73 |
+| Before rounding | Decrease | 0.00 → 0.58 | 0.03 → 0.47 |
+
+We divided average calibrated power at 0.45 mm/s by average power at 0.30 mm/s over all 192 clips per speed and arm. The fluid and elastic ratios were 0.837 and 0.948 at 16 bits and 1.100 and 1.144 before rounding. The 6.10 Pa digitizer step exceeds the 0.89 Pa RMS electronic noise. In this model rounding reversed the direction of the mean power change. The control does not isolate particular harmonics or establish the resolution a device needs.
+
 ## Reproduce the comparison
 
-Install the package using the [setup instructions](../README.md). The first three commands use [saved synthetic clip scores](../results/shear/clips.csv). The fourth regenerates both broadband fields, both calibrations and all paired signals for the first centered thin-plate block.
+Install the package using the [setup instructions](../README.md). The first five commands read [saved synthetic clip scores](../results/shear/clips.csv) and the two diagnostic tables. The last two commands regenerate signals. The first rerun covers a centered thin-plate block. The second covers all 12 selected blocks with both readouts and writes to a new file.
 
 ```sh
 python examples/shear_check.py
 python examples/shear_check.py --condition steady
 python examples/shear_check.py --condition doubling
+python examples/shear_check.py --condition reverse
+python examples/plate_controls.py
 python examples/shear_check.py --replay one
+python examples/plate_controls.py --regenerate check.csv
 ```
 
 The [example](../examples/shear_check.py) also accepts `--replay all` for the full study. It runs serially and checks each block against the saved rates within one assignment in 4,096. Floating-point differences can affect digitization. The simulator uses a fixed random seed for the tissue pattern. This test requires no scans, external wave solver or GPU.
@@ -43,7 +78,7 @@ The CSV contains one row per model, target, block, clip and condition. The four 
 
 The [plate model](../src/twsim/shear.py) solves continuity of normal displacement and traction at each face, with zero shear traction at fluid contacts. For each frequency it integrates the complex reflected and transmitted waves over two transverse spatial frequencies. It accounts for square 2 mm elements on a 2.25 mm pitch, repeated reflection between the plate and the backing, and the reciprocal point-source response averaged over each receiving element. The incident spectrum excludes evanescent waves and tapers at grazing incidence. Waves inside bone can be evanescent.
 
-The surrounding fluid has density 1,000 kg/m³ and sound speed 1,540 m/s. Bone has density 1,900 kg/m³ and longitudinal speed 2,800 m/s. The shear speed is zero or 1,540 m/s. Velocity damping represents 26.6 dB/cm longitudinal bone loss at 2 MHz. The idealized backing has pressure reflection coefficient 0.60. The receiver samples incident pressure before reflection from the backing. Both arms use a Gaussian cosine. The CT simulation used a Gaussian sine. Both studies use a 2 MHz carrier, 0.35 µs envelope width and 697.5 kPa nominal pressure. The plate comparison fixes the digitizer range at ±200 kPa. The CT study sets it separately for each head. All test samples in the matched windows stayed below 8.2% of the rail.
+The surrounding fluid has density 1,000 kg/m³ and sound speed 1,540 m/s. Bone has density 1,900 kg/m³ and longitudinal speed 2,800 m/s. The shear speed is zero or 1,540 m/s. Velocity damping approximates 26.6 dB/cm longitudinal and 48.4 dB/cm shear loss at 2 MHz. The loss is nearly frequency independent across the pulse band. The entire fluid path, including the gap, uses a soft-tissue loss of 1.46 dB/cm at 2 MHz with exponent 1.3. The idealized backing has pressure reflection coefficient 0.60. The receiver samples incident pressure before reflection from the backing. Both arms use a Gaussian cosine. The CT simulation used a Gaussian sine. Both studies use a 2 MHz carrier, 0.35 µs envelope width and 697.5 kPa nominal pressure. The plate comparison fixes the digitizer range at ±200 kPa. The CT study sets it separately for each head. All test samples in the matched windows stayed below 8.2% of the rail.
 
 The [numerical tests](../tests/test_shear.py) check energy conservation, agreement at normal incidence and reception against a separate aperture integral without bone. In the initial cases, changing shear altered the background waveform within the receive windows by 1.58–6.31% in relative L2 norm. Refining the calculation changed it by at most 0.095%. These percentages measure waveform differences.
 

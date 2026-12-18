@@ -22,7 +22,7 @@ The model prescribes changes in local blood echo power. It does not establish a 
 
 ### How much does the skull model matter?
 
-The 20 head models treat bone as a fluid. A [separate elastic plate experiment](docs/shear.md) shows that allowing shear waves in bone can change the estimated benefit of calibration. It uses the same receivers with idealized layers. It does not provide corrected results for the 20 heads.
+The 20 head models treat bone as a fluid. A [separate experiment with fluid and elastic plates](docs/shear.md) exposed a failure mode. In one placement calibration removed most of the target signal. It reduced false alarms when motion increased but raised them when motion slowed. Testing before digitizer rounding changed that pattern. These idealized layers cannot supply a correction for the 20 heads.
 
 ## Run the example
 
@@ -53,6 +53,8 @@ To reproduce the separate plate comparison from saved synthetic scores, run the 
 
 ```sh
 python examples/shear_check.py
+python examples/shear_check.py --condition reverse
+python examples/plate_controls.py
 ```
 
 ## Change the experiment

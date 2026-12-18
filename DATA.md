@@ -17,7 +17,7 @@ The [result tables](docs/results.md) contain numerical outputs from simulations.
 
 ## Synthetic plate study
 
-The [clip table](results/shear/clips.csv) contains simulated scores for homogeneous fluid and elastic plates. The two thicknesses are controlled design inputs. These calculations use no medical images. See the [plate model and results](docs/shear.md) for the assumptions and data layout.
+The [clip table](results/shear/clips.csv) contains simulated scores for homogeneous fluid and elastic plates. The [transfer table](results/shear/transfer.csv) records target and noise gains. The [unrounded scores](results/shear/unrounded.csv) come from a paired replay of the selected 4 mm case. The two thicknesses are controlled design inputs. These calculations use no medical images. See the [plate model and results](docs/shear.md) for the assumptions and data layout.
 
 ## Experimental references
 
