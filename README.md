@@ -14,7 +14,7 @@ Adam Cohen Hillel · December 2026
 
 ## What the study found
 
-In 20 CT-derived head models, a spatial filter isolated the target more tightly but increased false detections when motion rose. For a change from 0.30 to 0.45 mm/s with blood scattering held constant, the mean false-alarm rate was 38.06% with the original receiver and 48.14% with the spatial filter. One second of prior echo calibration alone reduced it to 5.31%.
+In 20 CT-derived head models, a spatial filter isolated the target more tightly but increased false detections when motion rose. For a change from 0.30 to 0.45 mm/s with blood scattering held constant, the mean false-alarm rate was 38.06% with the original receiver and 48.14% with the spatial filter. One second of prior echo calibration reduced that rate to 5.57% with the spatial filter and 5.31% without it.
 
 **Design implication.** Compare receivers on motion-only trials as well as on localized blood changes. The calibrated receiver still exceeded the 2.275% false-alarm target. No tested receiver achieved 80% mean detection in five seconds under steady motion.
 
