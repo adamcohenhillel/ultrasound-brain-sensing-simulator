@@ -15,6 +15,10 @@ The [Human Connectome Project group contrast](https://identifiers.org/neurovault
 
 The [result tables](docs/results.md) contain numerical outputs from simulations. H1 is the example above. H2–H20 used the [SynthRAD2023 dataset](https://doi.org/10.5281/zenodo.7260705) described by [Thummerer et al.](https://doi.org/10.1002/mp.16529). The source dataset has [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) terms. We report model indices and derived performance statistics. These are simulated measurements. No individual clinical images, full acoustic volumes or clinical identifiers are included. The software license grants no rights to third-party datasets.
 
+## Synthetic plate study
+
+The [clip table](results/shear/clips.csv) contains simulated scores for homogeneous fluid and elastic plates. The two thicknesses are controlled design inputs. These calculations use no medical images. See the [plate model and results](docs/shear.md) for the assumptions and data layout.
+
 ## Experimental references
 
 The manuscript cites the [UCL skull measurements](https://doi.org/10.5522/04/28025240), [numerical benchmarks](https://doi.org/10.5281/zenodo.6020543) and [Twente flow chamber recordings](https://huggingface.co/datasets/nvidia/Open-H-RF/tree/4d1c88e8898a68f2d91e09c4b0259fc9638a72fc/twente-vortexflow). Obtain those files and their reuse terms from the cited sources.

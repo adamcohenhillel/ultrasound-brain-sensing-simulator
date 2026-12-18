@@ -20,6 +20,10 @@ In 20 CT-derived head models, a spatial filter isolated the target more tightly 
 
 The model prescribes changes in local blood echo power. It does not establish a blood-volume threshold, predict the sensitivity of a real headset or demonstrate speech decoding.
 
+### How much does the skull model matter?
+
+The 20 head models treat bone as a fluid. A [separate elastic plate experiment](docs/shear.md) shows that allowing shear waves in bone can change the estimated benefit of calibration. It uses the same receivers with idealized layers. It does not provide corrected results for the 20 heads.
+
 ## Run the example
 
 The examples were tested with Python 3.11. From the repository root, install the package and run a short pilot.
@@ -45,6 +49,12 @@ python examples/receiver_studies.py
 
 This second example checks two filters at two motion levels and four stages of the signal chain at nine change sizes. Both examples use the original seeds and verify reproducibility on one development case. The [tables](docs/results.md) cover all 20 models.
 
+To reproduce the separate plate comparison from saved synthetic scores, run the third example. Add `--replay one` to regenerate the incident pulse, reflections and receiver signals for one paired block.
+
+```sh
+python examples/shear_check.py
+```
+
 ## Change the experiment
 
 | Change | Where to start | What can be reused |
@@ -55,11 +65,11 @@ This second example checks two filters at two motion levels and four stages of t
 | Blood power or Doppler band | [Detection study](src/twsim/detection.py) | Reuse the same background draws across changes. |
 | Statistical decision | [Assignment test](src/twsim/detection_stats.py) | Hold clip IDs fixed across methods. |
 
-The example begins after 3D propagation. The optional [k-Wave workflow](docs/propagation.md) takes a probe-aligned CT volume and an external solver. It models one 2 MHz broadside pulse. The return from individual scatterers uses straight paths and an approximate transmission factor. The release contains no participant scans or full field archives.
+The H1 example begins after 3D propagation. The optional [k-Wave workflow](docs/propagation.md) takes a probe-aligned CT volume and an external solver. It models one 2 MHz broadside pulse. The return from individual scatterers uses straight paths and an approximate transmission factor. The release contains no participant scans or full field archives.
 
 ## Build the preprint
 
-The [LaTeX source](paper/twsim.tex) includes the bibliography. All five figures are in the repository. Building the paper requires no simulation data or Python installation. From the repository root, run pdfLaTeX twice to resolve the references. We tested this with TeX Live 2025.
+The [LaTeX source](paper/twsim.tex) includes the bibliography. All five figures are in the repository. Building the paper requires no simulation data or Python installation. From the repository root, run pdfLaTeX twice to resolve the references. We tested this revision with TeX Live 2026.
 
 ```sh
 (

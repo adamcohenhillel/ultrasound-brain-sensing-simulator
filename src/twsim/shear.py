@@ -9,7 +9,8 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import fft
 
-from . import physics, receiver as r
+from . import physics
+from . import receiver as r
 
 CP = 2800.0
 CS = 0.55 * CP
