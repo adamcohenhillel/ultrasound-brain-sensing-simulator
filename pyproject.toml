@@ -16,9 +16,6 @@ dependencies = ["numpy>=2,<3", "scipy>=1.13,<2", "threadpoolctl>=3.5,<4"]
 figures = ["matplotlib>=3.9,<4"]
 propagation = ["h5py>=3.11,<4"]
 
-[project.urls]
-Repository = "https://github.com/adamcohenhillel/ultrasound-brain-sensing-simulator"
-
 [tool.hatch.build.targets.wheel]
 packages = ["src/twsim"]
 

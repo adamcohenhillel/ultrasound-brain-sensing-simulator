@@ -132,6 +132,9 @@ if __name__ == "__main__":
             "axes.spines.right": False,
             "axes.spines.top": False,
             "axes.edgecolor": "#9BAAB6",
+            "axes.linewidth": 0.65,
+            "xtick.major.size": 2.6,
+            "ytick.major.size": 2.6,
             "text.color": INK,
             "axes.labelcolor": INK,
             "axes.titlecolor": INK,
@@ -150,9 +153,6 @@ if __name__ == "__main__":
             "text.color": "#15344b",
             "xtick.color": "#455f75",
             "ytick.color": "#455f75",
-            "axes.linewidth": 0.65,
-            "xtick.major.size": 2.6,
-            "ytick.major.size": 2.6,
         }
     )
     decisions()
