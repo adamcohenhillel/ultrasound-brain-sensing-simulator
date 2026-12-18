@@ -40,10 +40,12 @@ from 0.30 to 0.45 mm/s with blood scattering unchanged, the baseline receiver pr
 38\% false alarms. Spatial filtering improved target isolation but raised this rate to
 48\%. One second of echo calibration reduced false alarms to 5.6\% with spatial
 filtering and 5.3\% without it.
-In a separate flat-layer simulation, allowing shear waves in bone changed the estimated
-benefit of calibration for an off-axis target. No complete receiver met the 80\% mean detection target in five seconds under steady motion. These
-findings support testing motion rejection alongside spatial selectivity. Absolute
-sensitivity in people remains unvalidated.
+When motion fell from 0.45 to 0.30 mm/s, the mean false-alarm rate stayed below
+1\% for all four receivers. A larger rise from 0.30 to 1.00 mm/s produced over
+99\% false alarms even after calibration. No complete receiver met the 80\%
+mean detection target in five seconds under steady motion. These findings
+support testing both directions of motion change alongside target sensitivity.
+Absolute sensitivity in people remains unvalidated.
 \end{abstract}
 
 \section{Introduction}
@@ -213,7 +215,8 @@ electronic noise. Only synthesis uses a smooth, fixed error $b_e$ of 80\,ns root
 square (RMS) per head. $A_{ej}$ multiplies the local transmit pressure by signed
 rectangular-element directivity, inverse range, a scalar return factor and
 $\sqrt{0.04\,\eta_b V}$. The return factor is the local head-to-water transmit ratio
-capped at 1.5. The scattering scale assumes a 4\% blood fraction, site volume $V$ and
+capped at 1.5. Applying this single factor to every element omits angle-dependent
+transmission losses and critical angles on receive. The scattering scale assumes a 4\% blood fraction, site volume $V$ and
 whole-blood backscatter $\eta_b$ at 35\% hematocrit~\cite{shung}. This scale and the
 return factor remain uncertain.
 
@@ -319,7 +322,9 @@ The taper gave higher $d$ in 18 of 20 heads at 0.30\,mm/s and three at 1.00\,mm/
 paired differences were $+0.03281$ [0.00967, 0.06303] and $-0.00413$ [$-0.00806$,
 $-0.00159$], respectively, resampling heads and paired clips. The low-motion 16-bit
 advantage over 14 bits repeated in 16 heads with the adaptive filter and 19 with the
-taper. These rankings apply to a small tile. They cannot select the minimum converter
+taper. We report medians because individual differences can dominate the mean. At
+1.00\,mm/s the mean difference was positive ($+0.00195$) despite the negative
+median. These rankings apply to a small tile. They cannot select the minimum converter
 precision or a switching speed for a headset.
 
 A fourfold increase in analog gain would give a 14-bit converter the same input step as
@@ -361,7 +366,9 @@ Eight heads individually crossed at $+400\%$ with the narrow band.
 
 Changing projected velocities to $\pm4$, $\pm8$ and $\pm12$\,mm/s in four heads gave
 6.23\%, 65.89\% and 74.45\% detection at $+400\%$ in that band. At the slowest speeds the
-largest Doppler shift was 10.39\,Hz. This dependence on modeled flow rules out treating
+largest Doppler shift was 10.39\,Hz. At $\pm8$\,mm/s the largest shift was
+20.78\,Hz, just below the chosen upper cutoff. Faster blood can shift signal
+outside the band. This dependence on modeled flow rules out treating
 the curves as a universal blood-volume threshold.
 
 At steady 1.00\,mm/s, the narrow band called 2.01\% of null trials positive. With a rise
@@ -405,25 +412,40 @@ survives processing.
 
 The inverse raised the median expected target share of blood power from 49.30\% to
 64.21\%, yet increased motion-induced false alarms by 10.08 points [4.45, 16.71]. The
-combined path reduced them by 32.49 points [23.08, 42.19]. Calibration alone reduced them
-in 19 heads, but only three met the false-alarm target. Across 60 disjoint trials, the
+combined path reduced them by 32.49 points [23.08, 42.19] to 5.57\%. Calibration
+alone reduced them by 32.75 points [23.40, 42.33] to 5.31\%. It helped in 19 heads,
+but only three met the false-alarm target. When motion slowed from 0.45 to
+0.30\,mm/s the original, calibrated and combined receivers gave 0.08\%, 0.77\%
+and 0.79\% false alarms. Across 60 disjoint trials of the smaller rise, the
 original receiver, spatial inverse, calibration alone and combined path gave 25, 38, 4 and
-3 false calls, respectively. With motion rising to 1.00\,mm/s even calibration alone gave
-99.23\% false alarms.
+3 false calls, respectively.
+
+The one-sided decision also missed responses when motion slowed. For a $+400\%$
+change as motion fell from 0.45 to 0.30\,mm/s, detection rose from 24.24\% with
+the original receiver to 47.15\% with calibration alone. When motion fell from
+1.00 to 0.30\,mm/s, all four receivers missed every $+400\%$ trial. In the
+opposite direction calibration alone gave 99.23\% false alarms.
 
 At steady 0.30\,mm/s the combined path and original each detected $+10\%$ in 2.66\% of
 trials. The paired difference was $-0.002$ points [$-0.20$, 0.18]. At steady 0.45\,mm/s
 the combined path gained 6.61 points [1.58, 14.35] for a doubling, with 2.05\% false
-alarms. A large response can survive the correction. The small response remains
-unresolved.
+alarms. The effect depended on motion. For a $+400\%$ change at steady
+0.30\,mm/s, detection fell from 57.66\% to 54.87\% with calibration alone and
+50.04\% with both operations. At 0.45\,mm/s, it rose from 32.32\% to 50.36\%
+and 46.50\%, respectively. These exploratory comparisons use the new draws
+from Experiment 3. The small response remains unresolved.
 
 At low motion, combining both corrections reduced calls for a neighboring doubling from
-5.33\% to 3.79\%. Median target power gain per unit white-noise gain fell to 58\% of the
-original for the inverse alone and 38\% for both. The improvement in the difference
+5.33\% to 3.79\%. At 0.45\,mm/s calibration alone raised neighboring calls
+from 3.33\% to 5.16\%. Median target power gain per unit white-noise gain fell
+to 58\% of the original for the inverse, 64.5\% for calibration and 38\% for both. The improvement in the difference
 between central and neighboring responses was uncertain at 2.04 points [$-1.90$, 7.67]. In
 a separate check on H1--H4 we displaced only the background by 0.10\,mm after calibration.
 With the smaller motion rise, false calls for calibration alone rose from 4.29\% to
-5.24\%. This check leaves changes in contact and probe rotation untested.
+5.24\%. The original receiver rose from 48.45\% to 55.29\%. The calibration
+already included faster motion than this test. Across 20 heads the
+1.00\,mm/s calibration records had a median RMS displacement of 0.090\,mm. We did not test a large slip,
+a change in contact or probe rotation.
 
 \subsection{Sensitivity to shear waves in bone}
 \label{sec:shear}
@@ -455,8 +477,9 @@ pattern and receiver delay error.
 \begin{table}[htbp]
   \centering
   \caption{\textbf{Motion-only false alarms in the plate model.} Rates (\%) before
-    and after calibration for motion rising from 0.30 to 0.45\,mm/s. Negative
-    differences indicate a smaller reduction with shear.}
+    and after calibration. Motion rose from 0.30 to 0.45\,mm/s except in the
+    final row, which reverses those speeds on the same clips. The last
+    column gives the elastic reduction minus the fluid reduction.}
   \label{tab:shear}
   \small
   \renewcommand{\arraystretch}{1.12}
@@ -470,16 +493,35 @@ pattern and receiver delay error.
     4\,mm, offset & $12.95\to1.25$ & $2.81\to0.50$ & $-9.39\;[-20.25,1.48]$\\
     \midrule
     4\,mm, offset, repeat & $10.31\to0.03$ & $2.50\to1.13$ & $-8.91\;[-15.84,-1.98]$\\
+    Repeat, motion falls & $0.97\to14.92$ & $1.99\to5.73$ & $+10.22\;[5.46,14.98]$\\
     \bottomrule
   \end{tabular}
 \end{table}
 
 All four initial intervals included zero. We selected the case with the largest
 estimated absolute change and repeated it with finer frequency and angular
-sampling and twelve fresh blocks. The estimated benefit fell from 10.28 to 1.37 points, largely because
-the uncalibrated receiver produced fewer false calls with shear. Detection of a
-doubling in blood echo power remained near 2\% in this case. The repeat tests
-one selected geometry. It supplies no correction factor for the 20 heads.
+sampling and twelve fresh blocks. For rising motion, calibration reduced false
+calls by 10.28 points in fluid and 1.37 points in elastic bone. An exploratory
+check reversed the speeds while keeping the ten clip IDs in their original
+positions. Calibration then raised false calls in both arms.
+
+\paragraph{Did the target survive?} In the repeat, calibration retained only
+16.01\% of the baseline target power gain with fluid bone and 4.43\% with
+elastic bone. We averaged within-block ratios of summed squared target responses.
+After normalization by white-noise gain, retention was 36.85\% and 15.99\%.
+Detection of a doubling remained near 2\%. The centered 4\,mm plate retained
+even less target gain (3.94\% and 1.35\%). Both thin-plate placements retained
+over 93\%. A low false-alarm rate for rising motion can coexist with very
+little sensitivity to blood.
+
+\paragraph{Did digitization matter?} We replayed all twelve repeat blocks and
+read the same noisy test samples immediately before and after 16-bit rounding.
+We held the weights fixed from the digitized calibration. Before rounding,
+calibrated mean power rose with speed in both arms. After rounding it fell.
+With motion decreasing, calibrated false calls were 0.58\% in fluid and
+0.47\% in elastic bone before rounding, versus 14.92\% and 5.73\% after
+rounding. This exploratory control isolates a rounding effect in one selected
+geometry. The plate comparison supplies no correction factor for the 20 heads.
 
 We checked the layer solution against energy conservation, normal-incidence
 transmission and an independent receive integral without bone. A separate
@@ -552,12 +594,15 @@ pulses only while the placement stays stable.
 
 \subsection{Limitations and experimental prediction}
 
-The 10\% step is a synthetic design input. The larger steps probe where the detector
-begins to respond. No measured speech task defines their size or timing. We also assume
-independent half-second clips, sustained changes without hemodynamic delay, one error
-screen and one calibration pair per head. A real wearable device would face drift across
-clips and between placements. These results motivate a controlled receiver experiment
-before making claims about speech-related activity.
+All power changes are synthetic. No measured speech task defines their size or
+timing. The independent half-second clips omit drift and hemodynamic delay.
+Each head uses one tissue pattern, delay screen and calibration pair, so
+differences across heads mix anatomy and random variation.
+
+Calibration and test clips share four spatial patterns of background displacement
+and the same frequencies. The receiver fits four waveform modes per element
+without access to the displacement patterns. Transfer to other motion patterns
+remains untested.
 
 Parallel surfaces can produce coherent reflections. In an exploratory spacing
 check, moving the thin plate from 8 to 10\,mm raised the calibrated false-call rate
@@ -569,7 +614,9 @@ benefit for a particular placement.
 One prediction can be tested behind a temporal bone. With flow held constant, raising
 measured motion from 0.30 to 0.45\,mm/s should produce fewer false calls with calibration
 alone than with the original receiver. A second test would impose a known change in flow.
-Both tests should use fixed receiver weights and a previously unseen specimen. Failure to
+Both tests should use fixed receiver weights and a previously unseen specimen.
+Measure target gain and test both directions of motion change, including
+speeds beyond those represented in calibration. Failure to
 reproduce the ordering would challenge the design recommendation.
 
 \section{Conclusion}
@@ -577,11 +624,11 @@ reproduce the ordering would challenge the design recommendation.
 Across 20 fluid-acoustic head models, spatial filtering improved target isolation but raised the mean
 false-alarm rate from 38.06\% to 48.14\% when motion rose from 0.30 to 0.45\,mm/s.
 One second of echo calibration reduced the rate to 5.57\% with spatial filtering and
-5.31\% without it. Both rates exceeded the design target. No complete receiver reached 80\% mean detection in five seconds over the tested
-changes at steady motion. By replaying the same channel samples, \texttt{twsim} lets
-designers test whether better spatial selectivity translates into more reliable detection
-under motion. Absolute sensitivity through a human temporal window remains an
-experimental question.
+5.31\% without it. Both rates exceeded the design target. No complete receiver reached
+80\% mean detection in five seconds for the tested changes at steady motion.
+Replaying identical samples in \texttt{twsim} lets designers test motion in both
+directions and measure how much target signal survives filtering. Absolute
+sensitivity in people remains unvalidated.
 
 \section*{Code and data availability}
 
@@ -590,8 +637,11 @@ per-head tables, plotting scripts, the H1 example and synthetic plate scores. H1
 data~\cite{hunold}. SynthRAD2023 has
 \href{https://creativecommons.org/licenses/by-nc/4.0/}{CC BY-NC 4.0} terms~\cite{synth}.
 The distribution excludes scans, full fields and raw CT-study clips. H1 supports receiver replay.
-The tables reproduce the cohort figures. The command
-\texttt{python examples/shear\_check.py} regenerates Table~\ref{tab:shear}.
+The tables reproduce the cohort figures. Run
+\texttt{python examples/shear\_check.py} for the rising-motion rows of
+Table~\ref{tab:shear}. Add \texttt{--condition reverse} for the decrease.
+Run \texttt{python examples/plate\_controls.py} for target gains and the rounding
+comparison.
 The accompanying methods note specifies the spectral sampling, backing, attenuation
 and numerical checks for the plate experiment.
 
