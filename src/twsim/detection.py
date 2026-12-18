@@ -14,7 +14,9 @@ PASS = FREQ >= 2 * 0.004 * r.F0 / r.C
 BAND = PASS & (FREQ <= 24)
 
 
-def sweep(shot, delay, tissue, blood, seed, doses=DOSES, *, sites=None, capture=None):
+def sweep(
+    shot, delay, tissue, blood, seed, doses=DOSES, *, sites=None, capture=None, capture_analog=None
+):
     """Reuse the same analog background, then requantize every dose.
 
     The incoming pressure matrix and the extra scattering response use the
@@ -23,6 +25,8 @@ def sweep(shot, delay, tissue, blood, seed, doses=DOSES, *, sites=None, capture=
     linearizing a clipped signal. Return reconstructed IQ for every dose.
     Optional sites specify a four-site mask per dose. For calibration only,
     capture receives a transient view of the first digitized arm per block.
+    For diagnostics, capture_analog sees that same arm immediately before
+    rounding, including its thermal noise. Neither callback may change its input.
     """
     rng = np.random.default_rng(seed)
     sigma = np.float32(r.physics.noise_rms_pa(r.AREA, r.FS / 2))
@@ -59,6 +63,10 @@ def sweep(shot, delay, tissue, blood, seed, doses=DOSES, *, sites=None, capture=
             else:
                 np.copyto(a, rf)
             peak = max(peak, abs(a.min()), abs(a.max()))
+            if capture_analog is not None and j == 0:
+                view = a.view()
+                view.setflags(write=False)
+                capture_analog(view)
             np.divide(a, step, out=a)
             np.rint(a, out=a)
             a *= step

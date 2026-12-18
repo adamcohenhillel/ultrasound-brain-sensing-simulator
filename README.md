@@ -14,11 +14,15 @@ Adam Cohen Hillel · December 2026
 
 ## What the study found
 
-In 20 CT-derived head models, a spatial filter isolated the target more tightly but increased false detections when motion rose. For a change from 0.30 to 0.45 mm/s with blood scattering held constant, the mean false-alarm rate was 38.06% with the original receiver and 48.14% with the spatial filter. One second of prior echo calibration alone reduced it to 5.31%.
+In 20 CT-derived head models, a spatial filter isolated the target more tightly but increased false detections when motion rose. For a change from 0.30 to 0.45 mm/s with blood scattering held constant, the mean false-alarm rate was 38.06% with the original receiver and 48.14% with the spatial filter. One second of prior echo calibration reduced that rate to 5.57% with the spatial filter and 5.31% without it.
 
 **Design implication.** Compare receivers on motion-only trials as well as on localized blood changes. The calibrated receiver still exceeded the 2.275% false-alarm target. No tested receiver achieved 80% mean detection in five seconds under steady motion.
 
 The model prescribes changes in local blood echo power. It does not establish a blood-volume threshold, predict the sensitivity of a real headset or demonstrate speech decoding.
+
+### How much does the skull model matter?
+
+The 20 head models treat bone as a fluid. A [separate experiment with fluid and elastic plates](docs/shear.md) exposed a failure mode. In one placement calibration removed most of the target signal. It reduced false alarms when motion increased but raised them when motion slowed. Testing before digitizer rounding changed that pattern. These idealized layers cannot supply a correction for the 20 heads.
 
 ## Run the example
 
@@ -45,6 +49,14 @@ python examples/receiver_studies.py
 
 This second example checks two filters at two motion levels and four stages of the signal chain at nine change sizes. Both examples use the original seeds and verify reproducibility on one development case. The [tables](docs/results.md) cover all 20 models.
 
+To reproduce the separate plate comparison from saved synthetic scores, run the third example. Add `--replay one` to regenerate the incident pulse, reflections and receiver signals for one paired block.
+
+```sh
+python examples/shear_check.py
+python examples/shear_check.py --condition reverse
+python examples/plate_controls.py
+```
+
 ## Change the experiment
 
 | Change | Where to start | What can be reused |
@@ -55,11 +67,11 @@ This second example checks two filters at two motion levels and four stages of t
 | Blood power or Doppler band | [Detection study](src/twsim/detection.py) | Reuse the same background draws across changes. |
 | Statistical decision | [Assignment test](src/twsim/detection_stats.py) | Hold clip IDs fixed across methods. |
 
-The example begins after 3D propagation. The optional [k-Wave workflow](docs/propagation.md) takes a probe-aligned CT volume and an external solver. It models one 2 MHz broadside pulse. The return from individual scatterers uses straight paths and an approximate transmission factor. The release contains no participant scans or full field archives.
+The H1 example begins after 3D propagation. The optional [k-Wave workflow](docs/propagation.md) takes a probe-aligned CT volume and an external solver. It models one 2 MHz broadside pulse. The return from individual scatterers uses straight paths and an approximate transmission factor. The release contains no participant scans or full field archives.
 
 ## Build the preprint
 
-The [LaTeX source](paper/twsim.tex) includes the bibliography. All five figures are in the repository. Building the paper requires no simulation data or Python installation. From the repository root, run pdfLaTeX twice to resolve the references. We tested this with TeX Live 2025.
+The [LaTeX source](paper/twsim.tex) includes the bibliography. All five figures are in the repository. Building the paper requires no simulation data or Python installation. From the repository root, run pdfLaTeX twice to resolve the references. We tested this revision with TeX Live 2026.
 
 ```sh
 (
