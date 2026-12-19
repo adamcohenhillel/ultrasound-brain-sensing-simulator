@@ -1,81 +1,129 @@
 # twsim · Simulating ultrasound brain sensing through the skull
 
-**Could a headset tell the difference between a small change in blood flow inside your brain and a slight shift of the headset itself?**
+**Can an ultrasound headset tell whether blood flow in your brain changed or the headset just moved?**
 
-**twsim** is an open-source Python simulator for exploring that question before building a prototype. It models an ultrasound probe at the temple, the sound that travels through the skull, and the echoes that reach the probe. You can give different signal-processing methods the same echoes and see which ones detect a change you put there.
+**twsim** is an open-source Python simulator for testing ultrasound headset designs before building a prototype. You place a virtual probe at the temple and simulate the echoes it would hear through the skull. You can then replay the same recording through different filters to see which ones preserve a faint blood signal.
 
 [Run the example](#run-the-example) · [Read the paper](paper/twsim.pdf) · [Explore the results](docs/results.md)
 
 ## What would the headset hear?
 
-When a region of the brain becomes active, nearby blood vessels often supply it with more blood. [Functional ultrasound](https://pubmed.ncbi.nlm.nih.gov/21725300/) uses those local changes as an indirect sign of brain activity.
+When a brain region becomes active, blood flow to that region often increases. [Functional ultrasound (fUS)](https://pubmed.ncbi.nlm.nih.gov/21725300/) tracks local changes in the blood supply as an indirect sign of brain activity.
 
-A probe sends short pulses of sound above the range of human hearing. A tiny fraction of that sound bounces back from red blood cells. Because the cells move between pulses, their echoes change. By comparing many pulses, the probe can pick out echoes from moving blood and track how strong they are.
+An ultrasound probe sends short pulses of sound above the range of human hearing. Some of that sound bounces back from red blood cells. The cells move between pulses, so their echoes change. The probe uses these differences to distinguish moving blood from stationary tissue.
 
-The temple is a useful place to try this because the skull can be relatively thin there. Even so, bone weakens and distorts the sound. The skull also sends back much stronger echoes than the blood does. A small movement can change those echoes enough to look like a blood response.
+The skull can be relatively thin at the temple. Even there, bone weakens and distorts the sound. The skull itself produces much stronger echoes than blood does. If the probe shifts slightly, those echoes change too.
 
 ## Why simulate it?
 
-Imagine testing a future brain–computer interface (BCI) while someone listens to a sentence. The signal rises just as the sentence starts. Did blood flow change in the region you were watching, or did the person move?
+Imagine testing a wearable brain–computer interface (BCI) while someone listens to a sentence. The signal from the region you are watching gets stronger. Did blood flow change there, or did the listener move?
 
-In software you can separate the two possibilities.
+With a real recording, you may have no independent way to tell. In twsim you control each effect separately.
 
-- **Change the blood signal.** Make the echoes from blood 10% stronger in power in a small patch of brain. Keep the amount of motion steady. Can the headset detect the change?
-- **Change the motion.** Leave the blood signal unchanged and increase movement. How often does the headset report a change anyway?
+- **Change the blood signal.** Increase the power of the blood echoes in one region by 10% while keeping motion steady. Can the headset detect the increase?
+- **Change the motion.** Increase movement while keeping the blood signal constant. How often does the headset report a change anyway?
 
-A filter that removes every echo would look perfect on the second test and fail the first. Running both tells you whether a quieter signal is actually more useful.
+A filter that removes every echo would look perfect on the second test and fail the first. That’s why you need both.
 
 ## How the simulation works
 
-![A cross-section through the right temple, the strength of the transmitted pulse and the background echoes received by the array](paper/figures/window.png)
+![A cross-section through the right temple, the strength of the transmitted pulse and the background echoes received by the probe](paper/figures/window.png)
 
-*Follow one simulated pulse from left to right. **A** shows the probe against the right temple and a target about 3 cm deep. **B** shows how much sound reaches each location. **C** shows what each of the probe’s 256 elements hears over time, before adding echoes from moving blood and nearby tissue. [How we made this example](DATA.md).*
+*Follow a pulse from left to right. **A** shows the probe and the target about 3 cm inside the head. **B** shows how much sound reaches each location. **C** shows the background echoes at each of the probe’s 256 sensors, before adding the local blood and tissue signals. [Source and processing](DATA.md).*
 
-1. **Place the probe.** A CT scan supplies the shape of the skull and surrounding tissue. The example places a virtual probe over the right temple and selects a 3 × 3 mm target in the brain.
-2. **Send a pulse.** A 3D acoustic simulation calculates where the sound goes and which echoes return from the surrounding anatomy. The simulator saves these results so you can reuse them.
-3. **Add moving blood and tissue.** For each pulse, twsim models how blood cells and tissue contribute to the echoes. It adds movement, electronic noise and the rounding that occurs when the probe converts each signal to numbers.
-4. **Listen for a change.** The receiver combines the signals from the probe elements to focus on the target. It filters out unwanted echoes and compares two sets of recordings. Because you know what changed, you can count both detections and false alarms.
+1. **Place the probe.** A CT scan supplies the shape of the skull and surrounding tissue. The example uses a 3 × 3 mm target behind the right temple.
+2. **Trace the sound.** A 3D simulation calculates where the pulse travels and which echoes return. Saving these results lets you test new filters without repeating the expensive calculation.
+3. **Build the recording.** For each pulse, twsim adds echoes from moving blood and tissue, shifts background echoes to simulate motion, and adds electronic noise. It then converts each sensor’s signal into digital samples.
+4. **Look for a change.** The receiver combines the signals to focus on the target, filters out unwanted echoes and compares two sets of recordings. Each method gets the same samples, so you can compare detections and false alarms directly.
 
-The simulated change is in **blood echo power**, a measure of the strength of the returning sound. A 10% increase in that power does not imply 10% more blood. Blood speed and filtering also affect the measurement. The listening task illustrates a possible application. The simulator does not generate brain responses to speech or decode words.
-
-## What the study found
-
-In 20 CT-derived head models, a spatial filter isolated the target more tightly but increased false detections when motion rose. For a change from 0.30 to 0.45 mm/s with blood scattering held constant, the mean false-alarm rate was 38.06% with the original receiver and 48.14% with the spatial filter. One second of prior echo calibration reduced that rate to 5.57% with the spatial filter and 5.31% without it.
-
-**Design implication.** Compare receivers on motion-only trials as well as on localized blood changes. The calibrated receiver still exceeded the 2.275% false-alarm target. No tested receiver achieved 80% mean detection in five seconds under steady motion.
-
-The model prescribes changes in local blood echo power. It does not establish a blood-volume threshold, predict the sensitivity of a real headset or demonstrate speech decoding.
-
-### How much does the skull model matter?
-
-The 20 head models treat bone as a fluid. A [separate experiment with fluid and elastic plates](docs/shear.md) exposed a failure mode. In one placement calibration removed most of the target signal. It reduced false alarms when motion increased but raised them when motion slowed. Testing before digitizer rounding changed that pattern. These idealized layers cannot supply a correction for the 20 heads.
+**What the 10% means.** You set the strength of the blood echoes in the model. A 10% increase in echo power does not imply 10% more blood. Blood speed and filtering also affect the measurement. The simulator does not predict how the brain responds to a sentence or decode speech.
 
 ## Run the example
 
-The examples were tested with Python 3.11. From the repository root, install the package and run a short pilot.
+The example starts from a saved sound calculation for one head, **H1**. It runs on a laptop CPU without a scanner, a GPU or a separate data download.
+
+Use Python 3.11 or later. With a virtual environment active, run these commands from the repository root.
 
 ```sh
 python -m pip install .
-python examples/temple_replay.py --pilot
-```
-
-The full example regenerates blood, tissue motion, background echoes, noise and quantization using the supplied H1 receiver. It compares four processing paths on the same digitized samples. Once dependencies are installed, the example runs offline on a CPU.
-
-```sh
 python examples/temple_replay.py
 ```
 
-The final line of the comparison reports the largest discrepancy across 140 reference rates. On an Apple M4 Max all 140 matched in about 22 seconds, with a sampled peak of 354 MiB. Small numerical differences between platforms can change quantizer rounding. The check allows one trial grouping in 4,096 per rate.
+Each trial compares five half-second clips before a possible change with five after it. The example reuses the study’s random seeds. A full replay took about 22 seconds on an Apple M4 Max.
 
-Run the second example to reproduce the H1 filter comparison and detection curves.
+### Read the output
+
+Each number is the fraction of trials in which the receiver reported a stronger blood signal. The four columns use the same recordings.
+
+- `band` is the baseline. It keeps echoes that vary within a chosen range of frequencies.
+- `spatial` also tries to separate the target from nearby sources.
+- `calibrated` uses one extra second of recordings to learn and suppress recurring background echoes.
+- `both` applies calibration and spatial filtering together.
+
+```text
+Condition                band     spatial  calibrated        both
+No change             0.02539     0.02417     0.02441     0.02417
+Motion rises          0.69678     0.67822     0.02563     0.05566
+Target +10%           0.03540     0.03491     0.04272     0.04419
+Target +100%          0.03784     0.03442     0.47119     0.72363
+```
+
+Start with **Motion rises**. The blood signal stayed the same, so every positive call was a false alarm. In this head, the baseline raised a false alarm about 70% of the time. Calibration brought that down to about 3%.
+
+Now compare **Target +10%** with **No change**. With calibration, the receiver detected the small increase in only 4.3% of trials and raised a false alarm in 2.4%. Reducing false alarms helped, but the small change was still hard to detect. **Target +100%** tests a doubling at a higher steady motion speed.
+
+The script checks 140 rates against [the saved results](results/isolation/rates.csv). For a quick installation check without the table, run `python examples/temple_replay.py --pilot`.
+
+## Does the result hold across different heads?
+
+We repeated the comparison in [20 head models built from CT scans](docs/results.md). With blood unchanged, we increased the speed of movement from 0.30 to 0.45 mm/s.
+
+| Receiver | Mean false-alarm rate |
+| --- | ---: |
+| Baseline | 38.06% |
+| Spatial filtering | 48.14% |
+| Calibration | 5.31% |
+| Calibration and spatial filtering | 5.57% |
+
+**A sharper focus did not make the headset more reliable.** The spatial filter isolated the target better, yet it mistook movement for a blood change more often.
+
+Calibration alone reduced false alarms in 19 of 20 heads, but the mean still exceeded our 2.275% target. When speed rose from 0.30 to 1.00 mm/s, even the calibrated receiver raised false alarms in 99.23% of trials.
+
+At steady motion, every receiver fell short of our goal of detecting a change in 80% of five-second trials, averaged across heads. The results apply to these simulations. The sensitivity of a wearable prototype in people remains an open question.
+
+### What to test on a prototype
+
+Test both increasing and decreasing motion while holding blood flow constant. Then introduce a known change in flow and check how much of that signal survives filtering.
+
+We saw why this matters in a [separate experiment with flat layers of simulated bone](docs/shear.md). At one placement, calibration removed most of the target signal. It reduced false alarms when motion increased and raised them when motion slowed.
+
+For a real-world example of the measurement challenge, [Vienneau and colleagues](https://pubmed.ncbi.nlm.nih.gov/41926414/) measured blood changes through adult skulls during breath holding. They used head fixation and motion compensation. That experiment used different hardware and did not test this simulator.
+
+## Change the experiment
+
+The example starts after the 3D sound calculation. You can reuse it to test a new filter. To change the probe position or the shape of the skull, you need to calculate the sound field again.
+
+| Question | Starting point |
+| --- | --- |
+| What if I move the probe or use my own CT scan? | [Generate new sound fields with k-Wave](docs/propagation.md) |
+| What if the blood moves more slowly or the electronics have less precision? | [Model the signals at each sensor](src/twsim/receiver.py) |
+| Can a different filter reject motion without losing the target? | [Change the receiver](src/twsim/isolation.py) |
+| How small a change can I detect? | [Set the change sizes and frequency range](src/twsim/detection.py) and [inspect the decision rule](src/twsim/detection_stats.py) |
+
+The optional k-Wave workflow uses a separate solver and a CT volume you supply. It models a 2 MHz pulse sent straight ahead. The 20 head models treat bone as a fluid, so they omit shear waves. They approximate the return from each local source using straight paths and an estimated transmission loss. The repository includes summary tables for all 20 models. It excludes participant scans and full 3D sound fields.
+
+## Reproduce the research
+
+<details>
+<summary>Run the other experiments and tests</summary>
+
+Run the [filter and detection study](docs/results.md) on H1 to see how much sensitivity is lost at each step from blood echoes to the final recording.
 
 ```sh
 python examples/receiver_studies.py
 ```
 
-This second example checks two filters at two motion levels and four stages of the signal chain at nine change sizes. Both examples use the original seeds and verify reproducibility on one development case. The [tables](docs/results.md) cover all 20 models.
-
-To reproduce the separate plate comparison from saved synthetic scores, run the third example. Add `--replay one` to regenerate the incident pulse, reflections and receiver signals for one paired block.
+Use the [flat-layer experiment](docs/shear.md) to compare increasing and decreasing motion, target loss and digitizer rounding. These commands use the saved scores. Add `--replay one` to the first command to regenerate one set of paired signals.
 
 ```sh
 python examples/shear_check.py
@@ -83,19 +131,12 @@ python examples/shear_check.py --condition reverse
 python examples/plate_controls.py
 ```
 
-## Change the experiment
+The H1 replay allows one trial grouping in 4,096 to differ per rate because computers can round samples differently. Run the receiver and signal-processing checks with `python -m unittest discover -s tests`. The reference runs used Python 3.11, NumPy 2.2.6, SciPy 1.15.3 and threadpoolctl 3.6.0.
 
-| Change | Where to start | What can be reused |
-| --- | --- | --- |
-| Probe placement or anatomy | [Generate a head and matched water field](docs/propagation.md) | Keep the array and pulse settings. Recalculate propagation. |
-| Blood speed, tissue motion or converter resolution | [Channel model](src/twsim/receiver.py) | Reuse the fields and regenerate the affected signals. |
-| Echo rejection or spatial unmixing | [Calibration and reconstruction](src/twsim/isolation.py) | Apply different weights to identical events. |
-| Blood power or Doppler band | [Detection study](src/twsim/detection.py) | Reuse the same background draws across changes. |
-| Statistical decision | [Assignment test](src/twsim/detection_stats.py) | Hold clip IDs fixed across methods. |
+</details>
 
-The H1 example begins after 3D propagation. The optional [k-Wave workflow](docs/propagation.md) takes a probe-aligned CT volume and an external solver. It models one 2 MHz broadside pulse. The return from individual scatterers uses straight paths and an approximate transmission factor. The release contains no participant scans or full field archives.
-
-## Build the preprint
+<details>
+<summary>Build the preprint, package the arXiv source and regenerate the figures</summary>
 
 The [LaTeX source](paper/twsim.tex) includes the bibliography. All five figures are in the repository. Building the paper requires no simulation data or Python installation. From the repository root, run pdfLaTeX twice to resolve the references. We tested this revision with TeX Live 2026.
 
@@ -127,7 +168,9 @@ python scripts/plot_window.py
 python scripts/plot_results.py
 ```
 
-Run the receiver and signal-processing checks with `python -m unittest discover -s tests`. The reference runs used Python 3.11, NumPy 2.2.6, SciPy 1.15.3 and threadpoolctl 3.6.0. Figure generation used Matplotlib 3.10.9.
+Figure generation used Matplotlib 3.10.9.
+
+</details>
 
 ## Citation and license
 
