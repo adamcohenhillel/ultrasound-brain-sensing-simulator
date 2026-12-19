@@ -1,16 +1,42 @@
-# Simulating Ultrasound Brain Sensing Through the Human Skull
+# twsim · Simulating ultrasound brain sensing through the skull
 
-**An Open-Source Framework for Wearable BCI Design**
+**Could a headset tell the difference between a small change in blood flow inside your brain and a slight shift of the headset itself?**
 
-Adam Cohen Hillel · December 2026
+**twsim** is an open-source Python simulator for exploring that question before building a prototype. It models an ultrasound probe at the temple, the sound that travels through the skull, and the echoes that reach the probe. You can give different signal-processing methods the same echoes and see which ones detect a change you put there.
 
-[Paper (PDF)](paper/twsim.pdf) · [LaTeX source](paper/twsim.tex) · [Simulation results](docs/results.md) · [Acoustic model](docs/propagation.md) · [Data and attribution](DATA.md)
+[Run the example](#run-the-example) · [Read the paper](paper/twsim.pdf) · [Explore the results](docs/results.md)
 
-**twsim** simulates what a wearable ultrasound probe at the temple could measure when blood scattering changes in a small region of the brain. You can change the receiver, hold the simulated echoes fixed and test how often movement alone triggers a detection.
+## What would the headset hear?
 
-![CT-derived temporal window, simulated transmit pressure and the returning signals at 256 elements](paper/figures/window.png)
+When a region of the brain becomes active, nearby blood vessels often supply it with more blood. [Functional ultrasound](https://pubmed.ncbi.nlm.nih.gov/21725300/) uses those local changes as an indirect sign of brain activity.
 
-*Figure 1. A simulated 2 MHz transmission through the right temple. The circle marks the target, 29.5 mm from the array. The last panel shows the background echoes before adding local scatterers. [H1 source and processing](DATA.md).*
+A probe sends short pulses of sound above the range of human hearing. A tiny fraction of that sound bounces back from red blood cells. Because the cells move between pulses, their echoes change. By comparing many pulses, the probe can pick out echoes from moving blood and track how strong they are.
+
+The temple is a useful place to try this because the skull can be relatively thin there. Even so, bone weakens and distorts the sound. The skull also sends back much stronger echoes than the blood does. A small movement can change those echoes enough to look like a blood response.
+
+## Why simulate it?
+
+Imagine testing a future brain–computer interface (BCI) while someone listens to a sentence. The signal rises just as the sentence starts. Did blood flow change in the region you were watching, or did the person move?
+
+In software you can separate the two possibilities.
+
+- **Change the blood signal.** Make the echoes from blood 10% stronger in power in a small patch of brain. Keep the amount of motion steady. Can the headset detect the change?
+- **Change the motion.** Leave the blood signal unchanged and increase movement. How often does the headset report a change anyway?
+
+A filter that removes every echo would look perfect on the second test and fail the first. Running both tells you whether a quieter signal is actually more useful.
+
+## How the simulation works
+
+![A cross-section through the right temple, the strength of the transmitted pulse and the background echoes received by the array](paper/figures/window.png)
+
+*Follow one simulated pulse from left to right. **A** shows the probe against the right temple and a target about 3 cm deep. **B** shows how much sound reaches each location. **C** shows what each of the probe’s 256 elements hears over time, before adding echoes from moving blood and nearby tissue. [How we made this example](DATA.md).*
+
+1. **Place the probe.** A CT scan supplies the shape of the skull and surrounding tissue. The example places a virtual probe over the right temple and selects a 3 × 3 mm target in the brain.
+2. **Send a pulse.** A 3D acoustic simulation calculates where the sound goes and which echoes return from the surrounding anatomy. The simulator saves these results so you can reuse them.
+3. **Add moving blood and tissue.** For each pulse, twsim models how blood cells and tissue contribute to the echoes. It adds movement, electronic noise and the rounding that occurs when the probe converts each signal to numbers.
+4. **Listen for a change.** The receiver combines the signals from the probe elements to focus on the target. It filters out unwanted echoes and compares two sets of recordings. Because you know what changed, you can count both detections and false alarms.
+
+The simulated change is in **blood echo power**, a measure of the strength of the returning sound. A 10% increase in that power does not imply 10% more blood. Blood speed and filtering also affect the measurement. The listening task illustrates a possible application. The simulator does not generate brain responses to speech or decode words.
 
 ## What the study found
 
