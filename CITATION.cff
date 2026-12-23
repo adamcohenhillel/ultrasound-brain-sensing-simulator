@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "Please cite the accompanying manuscript when using the simulator."
+message: "If you use twsim, please cite the preprint arXiv:2612.37103."
 title: "twsim"
 type: software
 authors:
@@ -7,10 +7,15 @@ authors:
     given-names: Adam
 version: 0.1.0
 license: MIT
+repository-code: "https://github.com/adamcohenhillel/ultrasound-brain-sensing-simulator"
 preferred-citation:
-  type: unpublished
+  type: article
+  status: preprint
   authors:
     - family-names: Cohen Hillel
       given-names: Adam
   title: "Simulating Ultrasound Brain Sensing Through the Human Skull: An Open-Source Framework for Wearable BCI Design"
+  journal: arXiv
   year: 2026
+  doi: "10.48550/arXiv.2612.37103"
+  url: "https://arxiv.org/abs/2612.37103"

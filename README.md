@@ -1,10 +1,12 @@
 # twsim · Simulating ultrasound brain sensing through the skull
 
+[![arXiv:2612.37103](https://img.shields.io/badge/arXiv-2612.37103-b31b1b.svg)](https://arxiv.org/abs/2612.37103)
+
 **Can an ultrasound headset tell whether blood flow in your brain changed or the headset just moved?**
 
 **twsim** is an open-source Python simulator for testing ultrasound headset designs before building a prototype. You place a virtual probe at the temple and simulate the echoes it would hear through the skull. You can then replay the same recording through different filters to see which ones preserve a faint blood signal.
 
-[Run the example](#run-the-example) · [Read the paper](paper/twsim.pdf) · [Explore the results](docs/results.md)
+[Run the example](#run-the-example) · [Read the paper (PDF)](paper/twsim.pdf) · [Explore the results](docs/results.md) · [Cite the paper](#citation-and-license)
 
 ## What would the headset hear?
 
@@ -174,6 +176,6 @@ Figure generation used Matplotlib 3.10.9.
 
 ## Citation and license
 
-Cohen Hillel, A. (2026). *Simulating Ultrasound Brain Sensing Through the Human Skull: An Open-Source Framework for Wearable BCI Design.* [Manuscript](paper/twsim.pdf).
+Cohen Hillel, A. (2026). *Simulating Ultrasound Brain Sensing Through the Human Skull: An Open-Source Framework for Wearable BCI Design.* [arXiv:2612.37103](https://arxiv.org/abs/2612.37103) (preprint). [DOI: 10.48550/arXiv.2612.37103](https://doi.org/10.48550/arXiv.2612.37103)
 
 The [MIT license](LICENSE) covers the original software. The paper, figures and data are separate. See [data sources and terms](DATA.md) for credit and reuse information.
